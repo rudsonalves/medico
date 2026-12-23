@@ -314,6 +314,7 @@ class _SetupPageState extends State<SetupPage> {
           const SizedBox(height: 8),
           DeliveryLetter(
             key: ValueKey('delivery-letter-$index'),
+            originCity: bot.city,
             destinationCity: destination,
           ),
         ],
@@ -490,7 +491,7 @@ class _SetupPageState extends State<SetupPage> {
       const SizedBox(height: 16),
       OutlinedButton(
         onPressed: _viewmodel.clearCommand.isRunning ? null : _confirmNewGame,
-        child: const Text('Iniciar outra partida'),
+        child: const Text('Reiniciar preparação'),
       ),
     ],
   );
@@ -499,7 +500,7 @@ class _SetupPageState extends State<SetupPage> {
     final proceed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Iniciar outra partida?'),
+        title: const Text('Reiniciar preparação?'),
         content: const Text('A partida atual será removida deste dispositivo.'),
         actions: [
           TextButton(

@@ -4,9 +4,27 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:medico/domain/setup/setup_state.dart';
 import 'package:medico/ui/components/recipe_book.dart';
+import 'package:medico/ui/components/delivery_letter.dart';
 import 'package:medico/ui/pages/setup/setup_page.dart';
 
 void main() {
+  testWidgets('letter uses origin shield and destination banner', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: DeliveryLetter(originCity: City(1), destinationCity: City(2)),
+        ),
+      ),
+    );
+    final assets = tester
+        .widgetList<Image>(find.byType(Image))
+        .map((image) => (image.image as AssetImage).assetName);
+    expect(assets, contains('assets/locations/city-01-shield.png'));
+    expect(assets, contains('assets/locations/city-02-mini-banner.png'));
+  });
+
   testWidgets(
     'recipe book shows one star for different remedies and two for equal remedies',
     (tester) async {

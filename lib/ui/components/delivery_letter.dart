@@ -3,8 +3,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/setup/setup_state.dart';
 
 class DeliveryLetter extends StatelessWidget {
-  const DeliveryLetter({super.key, required this.destinationCity});
+  const DeliveryLetter({
+    super.key,
+    required this.originCity,
+    required this.destinationCity,
+  });
 
+  final City originCity;
   final City destinationCity;
 
   @override
@@ -18,11 +23,7 @@ class DeliveryLetter extends StatelessWidget {
         Positioned(
           left: 15,
           top: 10,
-          child: Image.asset(
-            destinationCity.shieldAsset,
-            width: 30,
-            height: 28,
-          ),
+          child: Image.asset(originCity.shieldAsset, width: 30, height: 28),
         ),
         Positioned(
           left: 60,

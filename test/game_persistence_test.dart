@@ -204,14 +204,23 @@ void main() {
       await tester.pump();
       expect(find.text('Preparação concluída'), findsOneWidget);
       expect(find.text('Cidades sorteadas'), findsOneWidget);
-      expect(find.text('Iniciar outra partida'), findsOneWidget);
-      await tester.ensureVisible(find.text('Iniciar outra partida'));
+      expect(find.text('Reiniciar preparação'), findsOneWidget);
+      await tester.ensureVisible(find.text('Reiniciar preparação'));
       await tester.pump();
-      await tester.tap(find.text('Iniciar outra partida'));
+      await tester.tap(find.text('Reiniciar preparação'));
       await tester.pump();
       await tester.tap(find.text('Cancelar'));
       await tester.pump();
       expect(repository.game, same(initial));
+      await tester.tap(find.text('Reiniciar preparação'));
+      await tester.pump();
+      await tester.tap(find.text('Iniciar'));
+      await tester.pumpAndSettle();
+      expect(repository.game, isNull);
+      expect(
+        find.text('Quantos jogadores humanos participarão?'),
+        findsOneWidget,
+      );
     },
   );
 }

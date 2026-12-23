@@ -1,5 +1,29 @@
 # Changelog
 
+## 2026/12/23 - app/setup-04
+
+Delivery letters now show the sending bot’s city shield alongside the destination city’s banner. The completed setup screen labels its reset action `Reiniciar preparação`, with widget tests covering the letter artwork and both outcomes of the reset confirmation.
+
+1. **`lib/ui/components/delivery_letter.dart`**
+
+   * Added a required `originCity` parameter and used its shield asset on the letter. The banner continues to use the destination city’s asset.
+
+2. **`lib/ui/pages/setup/setup_page.dart`**
+
+   * Passed the bot’s city as the letter’s origin and the selected destination as its destination.
+   * Renamed the reset button to `Reiniciar preparação` and updated the confirmation dialog title to match.
+
+3. **`test/game_persistence_test.dart`**
+
+   * Updated the widget test to use the renamed reset action. It checks that cancellation preserves the saved game and that confirmation clears it and returns to the human-player count prompt.
+
+4. **`test/setup_page_test.dart`**
+
+   * Added a widget test using two different cities to check that the letter loads the origin shield and the destination mini-banner.
+
+### Conclusion
+
+The setup screen now identifies each letter’s sender and destination through distinct city artwork and explicitly labels the action that restarts preparation.
 ## 2026/12/23 - app/setup-03
 
 Bot setup now shows starting recipes as illustrated books on bot cards and in the remedy selection dialog. The dialog replaces text dropdowns with remedy icons and updates the book preview as each slot is selected. The delivery letter artwork and city banner placement were also updated.
