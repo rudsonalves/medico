@@ -2,9 +2,40 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:medico/domain/setup/setup_state.dart';
+import 'package:medico/ui/components/recipe_book.dart';
 import 'package:medico/ui/pages/setup/setup_page.dart';
 
 void main() {
+  testWidgets(
+    'recipe book shows one star for different remedies and two for equal remedies',
+    (tester) async {
+      Future<int> starCount(List<Remedy?> remedies) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(body: RecipeBook(remedies: remedies)),
+          ),
+        );
+        return tester
+            .widgetList<Image>(
+              find.descendant(
+                of: find.byType(RecipeBook),
+                matching: find.byType(Image),
+              ),
+            )
+            .where(
+              (image) => (image.image as AssetImage).assetName.endsWith(
+                'book-star.png',
+              ),
+            )
+            .length;
+      }
+
+      expect(await starCount([Remedy.alraunes, Remedy.marigolds]), 1);
+      expect(await starCount([Remedy.alraunes, Remedy.alraunes]), 2);
+    },
+  );
+
   testWidgets('bot colors are unique without selecting human colors', (
     tester,
   ) async {
@@ -74,13 +105,14 @@ void main() {
       find.text('Selecione os dois remédios do livro inicial.'),
       findsOneWidget,
     );
-    expect(find.byKey(const ValueKey('remedy-0-0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('remedy-0-0-alraunes')), findsOneWidget);
     expect(find.text('Bot 1 de 2'), findsOneWidget);
 
     for (final slot in [0, 1]) {
-      await tester.tap(find.byKey(ValueKey('remedy-0-$slot')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(slot == 0 ? 'Alraunes' : 'Marigolds').last);
+      final remedy = slot == 0 ? 'alraunes' : 'marigolds';
+      final chip = find.byKey(ValueKey('remedy-0-$slot-$remedy'));
+      await tester.ensureVisible(chip);
+      await tester.tap(chip);
       await tester.pumpAndSettle();
     }
     await tester.tap(find.text('Concluir bot'));
@@ -96,9 +128,10 @@ void main() {
     await tester.tap(find.text('Continuar').last);
     await tester.pump();
     for (final slot in [0, 1]) {
-      await tester.tap(find.byKey(ValueKey('remedy-1-$slot')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(slot == 0 ? 'Alraunes' : 'Marigolds').last);
+      final remedy = slot == 0 ? 'alraunes' : 'marigolds';
+      final chip = find.byKey(ValueKey('remedy-1-$slot-$remedy'));
+      await tester.ensureVisible(chip);
+      await tester.tap(chip);
       await tester.pumpAndSettle();
     }
     await tester.tap(find.text('Concluir bot'));

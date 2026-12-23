@@ -1,5 +1,38 @@
 # Changelog
 
+## 2026/12/23 - app/setup-03
+
+Bot setup now shows starting recipes as illustrated books on bot cards and in the remedy selection dialog. The dialog replaces text dropdowns with remedy icons and updates the book preview as each slot is selected. The delivery letter artwork and city banner placement were also updated.
+
+1. **`lib/ui/components/recipe_book.dart` and `lib/domain/setup/setup_state.dart`**
+
+   * Added a reusable `RecipeBook` widget that displays the first two remedy slots and leaves unfilled slots blank.
+   * Added a `Remedy.asset` getter that derives the image path from the enum value.
+   * Displayed one star for two different remedies and two stars for two matching remedies. Incomplete selections show no stars.
+
+2. **`lib/ui/pages/setup/setup_page.dart`**
+
+   * Replaced the text-only starting recipe summary on bot cards with the illustrated book.
+   * Replaced the two dropdowns with labeled groups of image-based choice chips. Each chip shows the remedy name in a tooltip and indicates whether that remedy is selected for the slot.
+   * Added a centered book preview that refreshes after each selection.
+
+3. **`assets/recipe_books/` and `pubspec.yaml`**
+
+   * Added the open-book and star images.
+   * Registered the recipe book and remedy asset directories with Flutter.
+
+4. **`assets/letters/letter-clear.png` and `lib/ui/components/delivery_letter.dart`**
+
+   * Updated the clear letter image and shifted the destination city banner 10 pixels to the right.
+
+5. **`test/setup_page_test.dart`**
+
+   * Added widget coverage for the star counts of matching and different remedy pairs.
+   * Updated the two-bot setup test to scroll the remedy chips into view and select them by bot, slot, and remedy keys.
+
+### Conclusion
+
+Players can now see each bot’s starting recipe take shape as they select remedies and recognize matching pairs at a glance. The same book display carries the selection from the setup dialog to the bot card.
 ## 2026/12/23 - app/setup-02
 
 The setup flow now draws the Medicus and bot starting cities before human players choose from the remaining cities on the physical board. For each bot, the app guides physical component placement and records the initial delivery destination and the two remedies required by the initial recipe book before confirmation.

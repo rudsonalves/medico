@@ -25,7 +25,7 @@ class DeliveryLetter extends StatelessWidget {
           ),
         ),
         Positioned(
-          left: 50,
+          left: 60,
           top: 47,
           child: Image.asset(
             destinationCity.miniBannerAsset,

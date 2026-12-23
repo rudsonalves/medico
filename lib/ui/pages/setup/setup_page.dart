@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../components/smoked_glass.dart';
 import '../../components/delivery_letter.dart';
+import '../../components/recipe_book.dart';
 import '../../../domain/setup/setup_state.dart';
 import '../../../domain/game/active_game_repository.dart';
 import 'viewmodel/setup_viewmodel.dart';
@@ -317,8 +318,11 @@ class _SetupPageState extends State<SetupPage> {
           ),
         ],
         const SizedBox(height: 8),
-        Text(
-          'Livro inicial: ${bot.recipeRemedies.whereType<Remedy>().map((remedy) => remedy.label).join(' · ')}',
+        const Text('Livro inicial'),
+        const SizedBox(height: 8),
+        RecipeBook(
+          key: ValueKey('recipe-book-$index'),
+          remedies: bot.recipeRemedies,
         ),
         if (_viewmodel.confirmed == null)
           TextButton(
@@ -381,29 +385,42 @@ class _SetupPageState extends State<SetupPage> {
                 ),
                 _ => Column(
                   mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text('Selecione os dois remédios do livro inicial.'),
-                    for (var slot = 0; slot < 2; slot++)
-                      DropdownButton<Remedy>(
-                        key: ValueKey('remedy-$index-$slot'),
-                        hint: Text('Remédio ${slot + 1}'),
-                        value: slot < bot.recipeRemedies.length
-                            ? bot.recipeRemedies[slot]
-                            : null,
-                        items: [
+                    const SizedBox(height: 8),
+                    Center(child: RecipeBook(remedies: bot.recipeRemedies)),
+                    for (var slot = 0; slot < 2; slot++) ...[
+                      const SizedBox(height: 12),
+                      Text('Remédio ${slot + 1}'),
+                      Wrap(
+                        spacing: 4,
+                        runSpacing: 4,
+                        children: [
                           for (final remedy in Remedy.values)
-                            DropdownMenuItem(
-                              value: remedy,
-                              child: Text(remedy.label),
+                            Tooltip(
+                              message: remedy.label,
+                              child: ChoiceChip(
+                                key: ValueKey(
+                                  'remedy-$index-$slot-${remedy.name}',
+                                ),
+                                label: Image.asset(
+                                  remedy.asset,
+                                  width: 34,
+                                  height: 34,
+                                ),
+                                selected:
+                                    slot < bot.recipeRemedies.length &&
+                                    bot.recipeRemedies[slot] == remedy,
+                                onSelected: (_) {
+                                  _viewmodel.chooseRemedy(index, slot, remedy);
+                                  updateDialog(() {});
+                                },
+                              ),
                             ),
                         ],
-                        onChanged: (remedy) {
-                          if (remedy != null) {
-                            _viewmodel.chooseRemedy(index, slot, remedy);
-                            updateDialog(() {});
-                          }
-                        },
                       ),
+                    ],
                   ],
                 ),
               },

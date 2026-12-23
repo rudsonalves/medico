@@ -39,3 +39,5 @@ flutter:
     - assets/barbers/
     - assets/locations/
     - assets/letters/
+    - assets/recipe_books/
+    - assets/remedies/
