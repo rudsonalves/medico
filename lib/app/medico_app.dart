@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:go_router/go_router.dart';
 
-import 'theme.dart';
-import 'splash_page.dart';
-import 'util.dart';
-import 'widgets/smoked_glass.dart';
+import '../ui/theme/theme.dart';
+import '../ui/pages/splash/splash_page.dart';
+import '../ui/theme/util.dart';
+import '../ui/pages/setup/setup_page.dart';
+import '../data/game/sqlite_active_game_repository.dart';
 
 class MedicoApp extends StatefulWidget {
   const MedicoApp({super.key});
@@ -13,7 +15,28 @@ class MedicoApp extends StatefulWidget {
 }
 
 class _MedicoAppState extends State<MedicoApp> {
-  bool _showSplash = true;
+  final _activeGameRepository = SqliteActiveGameRepository();
+  late final GoRouter _router = GoRouter(
+    initialLocation: '/splash',
+    routes: [
+      GoRoute(
+        path: '/splash',
+        builder: (context, state) =>
+            SplashPage(onFinished: () => context.go('/setup')),
+      ),
+      GoRoute(
+        path: '/setup',
+        builder: (context, state) =>
+            SetupPage(repository: _activeGameRepository),
+      ),
+    ],
+  );
+
+  @override
+  void dispose() {
+    _router.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -24,48 +47,13 @@ class _MedicoAppState extends State<MedicoApp> {
     );
     final materialTheme = MaterialTheme(textTheme);
 
-    return MaterialApp(
+    return MaterialApp.router(
       title: 'Medico',
       debugShowCheckedModeBanner: false,
       theme: materialTheme.light(),
       darkTheme: materialTheme.dark(),
       themeMode: ThemeMode.system,
-      home: _showSplash
-          ? SplashPage(onFinished: () => setState(() => _showSplash = false))
-          : const _ThemePreviewPage(),
-    );
-  }
-}
-
-class _ThemePreviewPage extends StatelessWidget {
-  const _ThemePreviewPage();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Scaffold(
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          Image.asset('assets/ui/splash_art.png', fit: BoxFit.cover),
-          const SmokedGlass(),
-          SafeArea(
-            child: Align(
-              alignment: Alignment.topCenter,
-              child: Padding(
-                padding: const EdgeInsets.all(32),
-                child: Text(
-                  'Medico',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.displayMedium?.copyWith(
-                    color: const Color(0xfffff8f1),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
+      routerConfig: _router,
     );
   }
 }

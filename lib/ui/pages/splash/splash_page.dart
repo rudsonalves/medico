@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'widgets/smoked_glass.dart';
+import '../../components/smoked_glass.dart';
 
 class SplashPage extends StatefulWidget {
   const SplashPage({super.key, required this.onFinished});

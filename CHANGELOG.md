@@ -1,5 +1,53 @@
 # Changelog
 
+## 2026/12/23 - app/setup-01
+
+Replaced the preview shown after the opening animation with a four-step game setup flow. Players configure participants, choose bot colors, mark cities occupied by humans, and draw starting cities for the Medicus and bots. The final step summarizes the setup and guides placement of components on the physical board.
+
+Confirmed setups are saved in SQLite and restored to the completion screen when the app reopens, preserving the original draw.
+
+1. **`lib/app/medico_app.dart` and `lib/ui/`**
+
+   * Switched to `MaterialApp.router` and registered `/splash` and `/setup` with `go_router`. The splash completion callback opens setup, where the app injects the SQLite repository.
+   * Removed the theme preview page. Moved the splash page, theme files, and `SmokedGlass` component into `lib/ui/`, retaining the illustrated backdrop and system theme.
+
+2. **`lib/domain/setup/setup_state.dart`**
+
+   * Added models for cities, barber colors, bot setup, and the initial game state. Each bot starts with a distinct name, an apprentice in its starting city, zero prestige, one delivery letter, and one open recipe book.
+   * Defined the four valid participant combinations and set the duration to nine rounds for three participants and eight rounds for four.
+   * Added a city draw with injectable randomness. It excludes cities occupied by humans and assigns unique starting cities to the Medicus and each bot.
+
+3. **`lib/ui/pages/setup/`**
+
+   * Added a setup page and observable ViewModel using `boards_foundation` commands. The page offers a bot count choice only for two human players, uses barber images and city flags for selection, and disables duplicate bot colors and human cities.
+   * Added a review step showing drawn cities, participant counts, round count, and per-bot placement instructions. Players can return to earlier steps before confirming.
+   * Made confirmation wait for a successful save and kept the draw available for retry after a save failure. On entry, the page loads any saved setup and shows loading and recovery controls. Starting another game or discarding an unreadable save requires explicit confirmation.
+
+4. **`lib/domain/game/` and `lib/data/game/`**
+
+   * Added the `ActiveGameRepository` contract for loading, saving, and clearing the active game, with typed results that distinguish an empty save slot from a failed load.
+   * Added a SQLite implementation that transactionally saves or clears a single timestamped snapshot. The versioned JSON codec uses stable city and color identifiers, preserves bot order, and validates stored configurations before restoring them.
+   * Mapped invalid snapshots and storage failures to application errors. Failed reads leave the stored record available for retry or explicit discard.
+
+5. **`assets/locations/`, `pubspec.yaml`, and `pubspec.lock`**
+
+   * Updated all seven city flag images and registered the barber and location asset directories.
+   * Added the local `boards_foundation` package, `go_router`, `sqflite`, and `path` as runtime dependencies, plus `sqflite_common_ffi` for tests. Updated the lockfile and removed the default manifest comments.
+
+6. **`docs/ARCHITECTURE.md`, `docs/backlogs/`, and `docs/tasks/`**
+
+   * Updated the architecture guide to reflect the directory layout, MVVM and command conventions, routing, and the SQLite persistence boundary.
+   * Added backlog specifications and task checklists for initial setup and resumption, including acceptance criteria, physical board responsibilities, and the scope of the saved snapshot.
+
+7. **`test/`**
+
+   * Added domain tests for participant combinations, round counts, reproducible draws, and rejection of duplicate selections.
+   * Added widget tests for the setup sequence, disabled color choices, back navigation, rebuild behavior, and confirmation.
+   * Added persistence tests for snapshot round trips, unsupported versions, save failure and retry, SQLite load and clear operations, and restoration of the completion screen. The tests also cover preserving an invalid snapshot on read failure and preserving a saved game when the replacement dialog is canceled.
+
+### Conclusion
+
+Medico now guides players from launch through physical board setup and can resume the last confirmed preparation after reopening. Game rules, interface state, and storage have separate responsibilities, and the saved state covers preparation through confirmation.
 ## 2026/12/23 - start/base-03
 
 Medico now opens with a native splash screen on Android and iOS, then plays a Flutter animation that reveals the illustrated theme preview. This update also adds launcher artwork, reorganizes game component assets, and updates the startup widget test and project documentation.

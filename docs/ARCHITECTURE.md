@@ -1,6 +1,15 @@
 # Arquitetura do Medico
 
-> Documento inicial. A estrutura será ajustada conforme as responsabilidades do bot forem definidas.
+Esta estrutura evolui conforme as responsabilidades do bot forem definidas.
+
+## Padrões adotados
+
+- A interface usa MVVM: páginas exibem estado e encaminham ações ao ViewModel.
+- O ViewModel expõe estado observável e `Command0` ou `Command1` para ações. A página cria sua instância em `initState` e a descarta em `dispose`.
+- `Command`, `Result`, `Success`, `Failure` e `AppError` são os mesmos tipos do pacote local `boards_foundation`, usado em `boards/mobile`. Falhas esperadas retornam `Failure`; páginas observam o estado do comando.
+- A navegação é configurada com `go_router` em `app/medico_app.dart`. Rotas constroem páginas; ViewModels não recebem `BuildContext`.
+- Regras de jogo continuam independentes de widgets e de navegação. Novas camadas são criadas apenas quando houver uma responsabilidade concreta.
+- A partida ativa é salva em SQLite por `data/game`, atrás do contrato em `domain/game`. A confirmação só é concluída depois de salvar; na abertura, a preparação restaurada é exibida sem novo sorteio.
 
 ## Visão geral
 
@@ -14,53 +23,42 @@ A aplicação se divide em três partes:
 2. **Estado da partida:** dados necessários para continuar do ponto atual.
 3. **Regras:** sorteios, decisões e transições de estado independentes de widgets.
 
-## Estrutura inicial
+## Estrutura de diretórios
 
 ```text
 lib/
   main.dart
   app/
-    medico_app.dart
-    widgets/
-  features/
-    setup/
-      setup_page.dart
-      widgets/
+    medico_app.dart          # tema e go_router
+  data/
+    game/                   # SQLite e serialização do snapshot
+  domain/
     game/
-      game_page.dart
-      game_state.dart
-      rod_claims.dart
-      round_flow.dart
-      location_deck.dart
-      bot.dart
-      widgets/
-    scoring/
-      scoring_page.dart
-  l10n/
+      active_game_repository.dart
+    setup/
+      setup_state.dart       # modelos e regras da preparação
+  ui/
+    components/
+      smoked_glass.dart
+    pages/
+      splash/
+        splash_page.dart
+      setup/
+        setup_page.dart
+        viewmodel/
+          setup_viewmodel.dart
+    theme/
+      theme.dart
+      util.dart
 test/
 docs/
   ARCHITECTURE.md
-  manual/
 ```
 
-Os nomes representam responsabilidades previstas, não arquivos que precisam existir desde o início. A estrutura pode crescer à medida que as regras do bot forem especificadas.
-
-## Responsabilidades
-
-| Parte | Responsabilidade |
-| --- | --- |
-| `main.dart` | Inicializar o aplicativo. |
-| `app/medico_app.dart` | Configurar tema, idiomas, navegação e tela inicial. |
-| `features/setup/` | Coletar a configuração da partida e apresentar a preparação. |
-| `features/game/game_page.dart` | Exibir a partida e receber ações do jogador. |
-| `features/game/game_state.dart` | Guardar a configuração, a etapa atual e o estado de cada bot. Não armazena dinheiro nem inventário de remédios dos bots. |
-| `features/game/rod_claims.dart` | Verificar as condições das Rods e evitar que o mesmo bot faça o mesmo pedido duas vezes. A disponibilidade das peças é conferida no tabuleiro físico. |
-| `features/game/round_flow.dart` | Determinar a próxima etapa, resolver as disputas de prestígio em ordem e aplicar as transições de fim de rodada. |
-| `features/game/location_deck.dart` | Controlar embaralhamento e revelação das cartas de local, quando usados. |
-| `features/game/bot.dart` | Representar cada bot, seus componentes em posse, prestígio e decisões durante a partida. |
-| `features/scoring/` | Calcular e apresentar a pontuação final, se essa função entrar no aplicativo. |
-| `l10n/` | Guardar os textos traduzíveis. |
-| `test/` | Verificar regras, transições e fluxos essenciais da interface. |
+`app` compõe a aplicação e as rotas; `domain` contém regras sem Flutter;
+`ui` contém páginas, ViewModels, componentes e tema. Testes acompanham
+as responsabilidades correspondentes. Crie novos diretórios apenas quando
+houver código para eles.
 
 ## Fluxo de uma ação
 
@@ -90,5 +88,5 @@ Uma ação confirmada deve produzir uma única transição. Reconstruir a tela o
 
 - Como completar as regras de comportamento ainda abertas em [BOT_RULES.md](BOT_RULES.md).
 - Quais elementos do tabuleiro precisam ser registrados no aplicativo.
-- Se a partida poderá ser retomada após o fechamento do aplicativo; isso determina a necessidade de persistência.
+- Quais novos dados da rodada serão adicionados ao snapshot quando o acompanhamento da partida for implementado.
 - Se haverá apoio à pontuação final e localização em vários idiomas na primeira versão.
