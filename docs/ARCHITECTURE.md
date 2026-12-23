@@ -1,10 +1,21 @@
 # Arquitetura do Medico
 
-> Documento inicial. A estrutura será ajustada conforme as responsabilidades do bot forem definidas.
+Esta estrutura evolui conforme as responsabilidades do bot forem definidas.
+
+## Padrões adotados
+
+- A interface usa MVVM: páginas exibem estado e encaminham ações ao ViewModel.
+- O ViewModel expõe estado observável e `Command0` ou `Command1` para ações. A página cria sua instância em `initState` e a descarta em `dispose`.
+- `Command`, `Result`, `Success`, `Failure` e `AppError` são os mesmos tipos do pacote local `boards_foundation`, usado em `boards/mobile`. Falhas esperadas retornam `Failure`; páginas observam o estado do comando.
+- A navegação é configurada com `go_router` em `app/medico_app.dart`. Rotas constroem páginas; ViewModels não recebem `BuildContext`.
+- Regras de jogo continuam independentes de widgets e de navegação. Novas camadas são criadas apenas quando houver uma responsabilidade concreta.
+- A partida ativa é salva em SQLite por `data/repositories/game` e `data/services/game`, atrás do contrato em `domain/game`. A confirmação só é concluída depois de salvar; na abertura, a preparação restaurada é exibida sem novo sorteio. As cidades humanas são escolhidas no tabuleiro físico e não entram no estado digital.
 
 ## Visão geral
 
 O Medico será um aplicativo Flutter de apoio à partida. A interface recebe as escolhas e confirmações do jogador, mostra a etapa atual e apresenta as instruções produzidas pelas regras do bot. O tabuleiro e os componentes físicos continuam sendo manipulados pelos jogadores.
+
+O comportamento previsto para até três bots está registrado em [BOT_RULES.md](BOT_RULES.md).
 
 A aplicação se divide em três partes:
 
@@ -12,51 +23,43 @@ A aplicação se divide em três partes:
 2. **Estado da partida:** dados necessários para continuar do ponto atual.
 3. **Regras:** sorteios, decisões e transições de estado independentes de widgets.
 
-## Estrutura inicial
+## Estrutura de diretórios
 
 ```text
 lib/
   main.dart
   app/
-    medico_app.dart
-    widgets/
-  features/
-    setup/
-      setup_page.dart
-      widgets/
+    medico_app.dart          # tema e go_router
+  data/
+    repositories/game/      # implementação do contrato de partida
+    services/game/          # SQLite e serialização do snapshot
+  domain/
     game/
-      game_page.dart
-      game_state.dart
-      round_flow.dart
-      location_deck.dart
-      neutral_barber.dart
-      widgets/
-    scoring/
-      scoring_page.dart
-  l10n/
+      active_game_repository.dart
+    setup/
+      setup_state.dart       # modelos e regras da preparação
+  ui/
+    components/
+      smoked_glass.dart
+    pages/
+      splash/
+        splash_page.dart
+      setup/
+        setup_page.dart
+        viewmodel/
+          setup_viewmodel.dart
+    theme/
+      theme.dart
+      util.dart
 test/
 docs/
   ARCHITECTURE.md
-  manual/
 ```
 
-Os nomes representam responsabilidades previstas, não arquivos que precisam existir desde o início. A estrutura pode crescer à medida que as regras do bot forem especificadas.
-
-## Responsabilidades
-
-| Parte | Responsabilidade |
-| --- | --- |
-| `main.dart` | Inicializar o aplicativo. |
-| `app/medico_app.dart` | Configurar tema, idiomas, navegação e tela inicial. |
-| `features/setup/` | Coletar a configuração da partida e apresentar a preparação. |
-| `features/game/game_page.dart` | Exibir a partida e receber ações do jogador. |
-| `features/game/game_state.dart` | Guardar o estado necessário para continuar a partida. |
-| `features/game/round_flow.dart` | Determinar a próxima etapa e aplicar transições de rodada. |
-| `features/game/location_deck.dart` | Controlar embaralhamento e revelação das cartas de local, quando usados. |
-| `features/game/neutral_barber.dart` | Conter o comportamento do barbeiro neutro, quando usado. |
-| `features/scoring/` | Calcular e apresentar a pontuação final, se essa função entrar no aplicativo. |
-| `l10n/` | Guardar os textos traduzíveis. |
-| `test/` | Verificar regras, transições e fluxos essenciais da interface. |
+`app` compõe a aplicação e as rotas; `domain` contém regras sem Flutter;
+`ui` contém páginas, ViewModels, componentes e tema. Testes acompanham
+as responsabilidades correspondentes. Crie novos diretórios apenas quando
+houver código para eles.
 
 ## Fluxo de uma ação
 
@@ -78,13 +81,13 @@ Uma ação confirmada deve produzir uma única transição. Reconstruir a tela o
 
 - Widgets exibem dados e coletam entradas. Regras de movimento, sorteio e pontuação ficam fora dos widgets.
 - Classes de regras recebem dados explícitos e devolvem resultados; não dependem de `BuildContext` ou `setState`.
-- O estado digital registra somente o que o aplicativo precisa para produzir a próxima instrução. Os demais componentes permanecem no tabuleiro físico.
+- O estado digital registra o que o aplicativo precisa para produzir a próxima instrução, resolver as disputas e pedir as Rods: aprendizes e cidades, instrumentos e tipos, prestígio e ordem dos marcadores empatados, ações principais usadas, bancas, livros concluídos, cartas entregues, marcadores de conhecimento pendentes nas bancas ou obtidos pelos bots e condições de Rod já solicitadas. Os demais componentes e a disponibilidade das Rods permanecem no tabuleiro físico.
 - Valores do domínio, como locais e etapas, devem ter tipos próprios em vez de depender de textos exibidos na interface.
 - Componentes que fazem sorteios recebem uma fonte de aleatoriedade, permitindo testes com sequências reproduzíveis.
 
 ## Pontos a definir
 
-- Quais ações o bot executará e quais decisões continuarão com os jogadores.
+- Como completar as regras de comportamento ainda abertas em [BOT_RULES.md](BOT_RULES.md).
 - Quais elementos do tabuleiro precisam ser registrados no aplicativo.
-- Se a partida poderá ser retomada após o fechamento do aplicativo; isso determina a necessidade de persistência.
+- Quais novos dados da rodada serão adicionados ao snapshot quando o acompanhamento da partida for implementado.
 - Se haverá apoio à pontuação final e localização em vários idiomas na primeira versão.

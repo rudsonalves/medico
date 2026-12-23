@@ -4,7 +4,7 @@ A Flutter companion app for **Medico**, the board game designed by Stefan Feld. 
 
 ## Project status
 
-The app is currently in the architecture and bot rules design stage. It still shows the default Flutter starter screen; the game interface and rules have not been implemented yet.
+The app is currently in the architecture and bot rules design stage. Its opening animation grows the game's medallion on a dark background, fades in the illustrated landscape, and lowers a smoked glass layer before showing the app. The interface uses the game's color palette and the UnifrakturCook and Source Sans 3 fonts; the game interface and rules have not been implemented yet.
 
 The [architecture document](docs/ARCHITECTURE.md) outlines the initial structure and planned responsibilities. The [game rulebook](docs/manual/medico_rulebook_347449.pdf) is the reference for official rules. Any additional bot behavior will be specified separately before implementation.
 
