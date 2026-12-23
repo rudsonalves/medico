@@ -1,5 +1,49 @@
 # Changelog
 
+## 2026/12/23 - start/base-03
+
+Medico now opens with a native splash screen on Android and iOS, then plays a Flutter animation that reveals the illustrated theme preview. This update also adds launcher artwork, reorganizes game component assets, and updates the startup widget test and project documentation.
+
+1. **`lib/app/` and `lib/main.dart`**
+
+   * Added a 4.2-second `SplashPage` that precaches the emblem and landscape, grows and fades the emblem, fades in the landscape, and lowers a smoked-glass overlay.
+   * Made `MedicoApp` stateful so the animation’s completion callback switches the home view to the theme preview. Replaced the preview’s app bar and centered label with the full-screen landscape and a top-aligned Medico title.
+   * Added `SmokedGlass` as a shared widget that applies a clipped backdrop blur and translucent tint in both views. Converted `main()` to a block body for the `runApp` call.
+
+2. **`assets/`**
+
+   * Added source artwork for the launcher icon, splash emblem, and illustrated landscape under `assets/ui/`.
+   * Moved seven city illustrations from `assets/cities/` to `assets/locations/` without changing the images. Added barber, favor card, knowledge marker, letter, remedy, and gold and silver Rod of Asclepius artwork.
+   * Replaced the previous market stall and recipe book images with numbered variants. Removed the standalone instrument, letter, and token images and the Material theme archive.
+
+3. **`pubspec.yaml`, `pubspec.lock`, `flutter_launcher_icons.yaml`, and `flutter_native_splash.yaml`**
+
+   * Added `flutter_launcher_icons` and `flutter_native_splash` as development dependencies, updated the lockfile, and registered the landscape and emblem as Flutter runtime assets.
+   * Configured Android and iOS icon generation from shared artwork, including the Android adaptive icon and alpha removal for iOS. Configured a full-screen splash with the same dark background and emblem in light and dark modes, including Android 12-specific settings.
+
+4. **`android/app/src/main/res/`**
+
+   * Replaced the default launch backgrounds with layered drawables that center the emblem over a full-screen background. Added density-specific splash images and light and dark launch themes, including system splash resources for Android 12 and later.
+   * Enabled full-screen launch and configured system bar and display cutout behavior. Replaced the launcher icons across densities and added an adaptive icon with an inset foreground and a dedicated background color.
+
+5. **`ios/Runner/`**
+
+   * Updated the app icon catalog with new artwork and additional iPhone and iPad sizes.
+   * Added light and dark launch backgrounds and scaled emblem images. Updated the launch storyboard to display a centered emblem over a full-bleed background and configured the status bar to be hidden at launch.
+
+6. **`ios/Podfile`, `ios/Podfile.lock`, `ios/Flutter/`, and the Runner Xcode project and workspace**
+
+   * Added CocoaPods setup and locked the Flutter pod. Registered the Pods project in the workspace and wired CocoaPods frameworks, build configurations, and manifest checks into Runner and RunnerTests.
+   * Updated the project’s Swift asset symbol extension setting for `AppIcon`.
+
+7. **`test/widget_test.dart` and `README.md`**
+
+   * Updated the widget test to verify that the title stays hidden during the animation and that the settled preview shows one title, the landscape, and a backdrop filter. Retained the light and dark theme color assertions.
+   * Updated the project status in the README to describe the opening sequence and the current architecture and bot rules design stage.
+
+### Conclusion
+
+Medico has a consistent visual identity from the launcher through the native splash and into the Flutter preview. The startup flow and its transition are covered by a widget test, and game component artwork is organized by type.
 ## 2026/12/21 - start/base-02
 
 Replaced the Flutter starter counter with a Medico theme preview that follows the system’s light or dark mode. Added board-game artwork and documented the proposed bot rules and the match state the companion app would need to track.
