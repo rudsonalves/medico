@@ -1,5 +1,46 @@
 # Changelog
 
+## 2026/12/23 - app/setup-02
+
+The setup flow now draws the Medicus and bot starting cities before human players choose from the remaining cities on the physical board. For each bot, the app guides physical component placement and records the initial delivery destination and the two remedies required by the initial recipe book before confirmation.
+
+Active-game persistence now separates repository logic, SQLite access, and snapshot serialization. The new snapshot format stores the bot resource selections, while older saves can resume setup with their original city assignments.
+
+1. **`lib/domain/setup/setup_state.dart`**
+
+   * Removed human city selections from the digital setup state and changed the draw to assign the Medicus first, then assign each bot a distinct city from the remaining pool.
+   * Added the remedy catalog and per-bot resource selections. A bot is ready when its delivery destination differs from its starting city and both recipe slots contain a remedy.
+
+2. **`lib/ui/pages/setup/`**
+
+   * Replaced the human city selection screen with a guided sequence for each bot. After the city draw, the dialog shows the starting city, asks for the delivery destination, and collects the two recipe remedies before advancing to the next bot.
+   * Added delivery letter previews and recipe requirements to the setup summary, with controls to correct each bot’s selections before confirmation. The summary directs human players to choose from the remaining cities on the physical board.
+   * Updated the view model to track the current bot and require complete resource selections before saving. Complete saves reopen on the confirmed summary. Older saves with missing resource selections reopen at bot setup with their original draw.
+
+3. **`lib/ui/components/delivery_letter.dart`, `assets/letters/`, `assets/locations/`, and `pubspec.yaml`**
+
+   * Added a reusable delivery letter preview that overlays the destination city’s shield and mini-banner on a blank letter.
+   * Added the blank letter, mini-banners and city shields for all seven cities, and seven additional shield images. Registered the letters asset directory in Flutter.
+
+4. **`lib/data/` and `lib/app/medico_app.dart`**
+
+   * Replaced the former `data/game` implementation with a repository under `data/repositories/game` and a SQLite service and snapshot codec under `data/services/game`. Updated the app to use the relocated repository.
+   * Moved single-record SQLite storage and transactional writes and deletes into the service. The repository continues to translate invalid snapshots and storage failures into application errors.
+   * Introduced snapshot version 3 to store each bot’s delivery destination and recipe remedies alongside the existing setup data. New snapshots require complete bot resources and omit human cities. The decoder accepts versions 1 and 2, discards legacy human city data, and allows missing resource selections to be completed during setup.
+
+5. **`docs/`**
+
+   * Updated the architecture, setup and persistence backlogs, and task checklists to reflect the physical-board city choices, initial bot resource capture, and repository and service split.
+   * Expanded the bot rules to specify how future turns should track recipe slots and delivery destinations, request the corresponding Rods once at four completed books or six deliveries, and save those transitions before play advances so they do not repeat after reopening.
+
+6. **`test/`**
+
+   * Updated setup rule and widget tests to cover the seeded Medicus-first draw, distinct bot cities, duplicate color rejection, sequential bot dialogs, and delivery letter previews in the summary.
+   * Expanded persistence coverage for snapshot round trips, legacy saves without bot resources, and confirmation checks for the delivery destination and both recipe remedies. Updated the SQLite tests to inject the service and the restoration test to reflect the revised setup state.
+
+### Conclusion
+
+The confirmed setup now includes the starting information each bot needs while human city choices remain part of physical play. Versioned snapshots preserve the original draw across app restarts and let older saves continue through the new setup flow.
 ## 2026/12/23 - app/setup-01
 
 Replaced the preview shown after the opening animation with a four-step game setup flow. Players configure participants, choose bot colors, mark cities occupied by humans, and draw starting cities for the Medicus and bots. The final step summarizes the setup and guides placement of components on the physical board.

@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../components/smoked_glass.dart';
+import '../../components/delivery_letter.dart';
 import '../../../domain/setup/setup_state.dart';
 import '../../../domain/game/active_game_repository.dart';
 import 'viewmodel/setup_viewmodel.dart';
@@ -95,7 +96,7 @@ class _SetupPageState extends State<SetupPage> {
                                     : switch (_viewmodel.step) {
                                         0 => _participants(),
                                         1 => _colors(),
-                                        2 => _cities(),
+                                        2 => _botSetup(),
                                         _ => _components(),
                                       },
                               ),
@@ -231,47 +232,6 @@ class _SetupPageState extends State<SetupPage> {
     );
   }
 
-  Widget _cities() => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      const Text(
-        'Indique as cidades ocupadas pelos jogadores humanos. Depois sortearemos o Medicus e os bots entre as cidades livres.',
-      ),
-      const SizedBox(height: 14),
-      for (var index = 0; index < _viewmodel.humans; index++) ...[
-        Text('Jogador humano ${index + 1}'),
-        const SizedBox(height: 6),
-        _cityChoices(index, _viewmodel.humanCities[index], (city) {
-          _viewmodel.chooseHumanCity(index, city);
-        }),
-        const SizedBox(height: 14),
-      ],
-    ],
-  );
-
-  Widget _cityChoices(
-    int humanIndex,
-    City? selected,
-    ValueChanged<City> choose,
-  ) {
-    final used = _viewmodel.humanCities.take(_viewmodel.humans).toSet();
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        for (final city in cities)
-          ChoiceChip(
-            key: ValueKey('human-city-$humanIndex-${city.number}'),
-            label: Image.asset(city.flagAsset, width: 62, height: 62),
-            selected: selected == city,
-            onSelected: used.contains(city) && selected != city
-                ? null
-                : (_) => choose(city),
-          ),
-      ],
-    );
-  }
-
   Widget _components() {
     final game = _viewmodel.drawn!;
     return Column(
@@ -309,24 +269,188 @@ class _SetupPageState extends State<SetupPage> {
               ],
             ),
           ),
+        for (var index = 0; index < game.bots.length; index++)
+          _botSummary(index, game.bots[index]),
         const Divider(),
         Text(
           '${game.humanCount} humanos · ${game.bots.length} bots · ${game.roundCount} rodadas',
         ),
-        for (var index = 0; index < game.humanCount; index++)
-          Row(
-            children: [
-              Text('Humano ${index + 1}'),
-              const SizedBox(width: 8),
-              Image.asset(
-                game.humanCities[index].flagAsset,
-                width: 38,
-                height: 38,
-              ),
-            ],
-          ),
+        const SizedBox(height: 12),
+        const Text(
+          'Os jogadores humanos escolhem suas cidades entre as que restaram livres no tabuleiro.',
+        ),
       ],
     );
+  }
+
+  Widget _botSetup() {
+    final index = _viewmodel.activeBotIndex;
+    final bot = _viewmodel.drawn!.bots[index];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Bot ${index + 1} de ${_viewmodel.drawn!.bots.length}'),
+        _resultTile(bot.name, bot.color.asset, bot.city),
+        const Text(
+          'Coloque o barbeiro e um aprendiz nesta cidade. Posicione o marcador de prestígio em 0 e pegue a carta de entrega e um livro de receitas iniciais.',
+        ),
+        const SizedBox(height: 16),
+        FilledButton(
+          onPressed: () => _openBotDialog(index, advance: true),
+          child: Text('Preparar ${bot.name}'),
+        ),
+      ],
+    );
+  }
+
+  Widget _botSummary(int index, BotSetup bot) => Padding(
+    padding: const EdgeInsets.only(bottom: 18),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('${bot.name} · carta de entrega'),
+        if (bot.deliveryDestination case final destination?) ...[
+          const SizedBox(height: 8),
+          DeliveryLetter(
+            key: ValueKey('delivery-letter-$index'),
+            destinationCity: destination,
+          ),
+        ],
+        const SizedBox(height: 8),
+        Text(
+          'Livro inicial: ${bot.recipeRemedies.whereType<Remedy>().map((remedy) => remedy.label).join(' · ')}',
+        ),
+        if (_viewmodel.confirmed == null)
+          TextButton(
+            onPressed: () => _openBotDialog(index, advance: false),
+            child: const Text('Corrigir'),
+          ),
+      ],
+    ),
+  );
+
+  Future<void> _openBotDialog(int index, {required bool advance}) async {
+    var phase = 0;
+    final finished = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => StatefulBuilder(
+        builder: (context, updateDialog) {
+          final bot = _viewmodel.drawn!.bots[index];
+          return AlertDialog(
+            title: Text('${bot.name} · ${phase + 1} de 3'),
+            content: SingleChildScrollView(
+              child: switch (phase) {
+                0 => Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('Cidade inicial sorteada'),
+                    _resultTile(bot.name, bot.color.asset, bot.city),
+                    const Text(
+                      'Pegue a carta de entrega desta cidade e um livro de receitas inicial.',
+                    ),
+                  ],
+                ),
+                1 => Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('Selecione o destino indicado na carta.'),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final city in cities.where(
+                          (city) => city != bot.city,
+                        ))
+                          ChoiceChip(
+                            key: ValueKey('letter-$index-${city.number}'),
+                            label: Image.asset(
+                              city.miniBannerAsset,
+                              width: 38,
+                              height: 70,
+                            ),
+                            selected: bot.deliveryDestination == city,
+                            onSelected: (_) {
+                              _viewmodel.chooseDestination(index, city);
+                              updateDialog(() {});
+                            },
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+                _ => Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('Selecione os dois remédios do livro inicial.'),
+                    for (var slot = 0; slot < 2; slot++)
+                      DropdownButton<Remedy>(
+                        key: ValueKey('remedy-$index-$slot'),
+                        hint: Text('Remédio ${slot + 1}'),
+                        value: slot < bot.recipeRemedies.length
+                            ? bot.recipeRemedies[slot]
+                            : null,
+                        items: [
+                          for (final remedy in Remedy.values)
+                            DropdownMenuItem(
+                              value: remedy,
+                              child: Text(remedy.label),
+                            ),
+                        ],
+                        onChanged: (remedy) {
+                          if (remedy != null) {
+                            _viewmodel.chooseRemedy(index, slot, remedy);
+                            updateDialog(() {});
+                          }
+                        },
+                      ),
+                  ],
+                ),
+              },
+            ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  if (phase == 0) {
+                    Navigator.pop(context, false);
+                  } else {
+                    updateDialog(() => phase--);
+                  }
+                },
+                child: Text(phase == 0 ? 'Fechar' : 'Voltar'),
+              ),
+              FilledButton(
+                onPressed:
+                    (phase == 1 && bot.deliveryDestination == null) ||
+                        (phase == 2 && !bot.resourcesReady)
+                    ? null
+                    : () {
+                        if (phase == 2) {
+                          Navigator.pop(context, true);
+                        } else {
+                          updateDialog(() => phase++);
+                        }
+                      },
+                child: Text(phase == 2 ? 'Concluir bot' : 'Continuar'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    if (finished == true && mounted && advance) {
+      _viewmodel.completeBot(index);
+      if (_viewmodel.step == 2) {
+        await _openBotDialog(_viewmodel.activeBotIndex, advance: true);
+      }
+    }
+  }
+
+  Future<void> _drawAndPrepare() async {
+    await _viewmodel.drawCommand.execute();
+    if (mounted && _viewmodel.drawCommand.isSuccess) {
+      await _openBotDialog(0, advance: true);
+    }
   }
 
   Widget _resultTile(String name, String barberAsset, City city) => ListTile(
@@ -385,27 +509,29 @@ class _SetupPageState extends State<SetupPage> {
       if (_viewmodel.step > 0)
         TextButton(onPressed: _viewmodel.back, child: const Text('Voltar')),
       const Spacer(),
-      FilledButton(
-        onPressed:
-            _viewmodel.drawCommand.isRunning ||
-                _viewmodel.confirmCommand.isRunning ||
-                _viewmodel.clearCommand.isRunning
-            ? null
-            : switch (_viewmodel.step) {
-                0 => _viewmodel.next,
-                1 => _viewmodel.colorsReady ? _viewmodel.next : null,
-                2 =>
-                  _viewmodel.citiesReady
-                      ? _viewmodel.drawCommand.execute
-                      : null,
-                _ => _viewmodel.confirmCommand.execute,
-              },
-        child: Text(switch (_viewmodel.step) {
-          2 => 'Sortear cidades',
-          3 => 'Confirmar preparação',
-          _ => 'Continuar',
-        }),
-      ),
+      if (_viewmodel.step != 2)
+        FilledButton(
+          onPressed:
+              _viewmodel.drawCommand.isRunning ||
+                  _viewmodel.confirmCommand.isRunning ||
+                  _viewmodel.clearCommand.isRunning
+              ? null
+              : switch (_viewmodel.step) {
+                  0 => _viewmodel.next,
+                  1 => _viewmodel.colorsReady ? _drawAndPrepare : null,
+                  3 =>
+                    _viewmodel.drawn?.bots.every((bot) => bot.resourcesReady) ==
+                            true
+                        ? _viewmodel.confirmCommand.execute
+                        : null,
+                  _ => null,
+                },
+          child: Text(switch (_viewmodel.step) {
+            1 => 'Sortear cidades',
+            3 => 'Confirmar preparação',
+            _ => 'Continuar',
+          }),
+        ),
     ],
   );
 }

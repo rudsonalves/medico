@@ -16,45 +16,40 @@ void main() {
     expect(() => SetupRules.botCount(2), throwsArgumentError);
   });
 
-  test('draw excludes occupied cities and is reproducible', () {
+  test('Medicus is drawn first, then bots, leaving cities for humans', () {
     InitialGameState draw() => SetupRules.draw(
       humanCount: 2,
-      humanCities: [const City(1), const City(2)],
       botColors: [BarberColor.red, BarberColor.yellow],
       random: Random(42),
     );
-
     final first = draw();
     final second = draw();
-    final assigned = [
-      ...first.humanCities,
-      first.medicusCity,
-      ...first.bots.map((bot) => bot.city),
-    ];
-    expect(assigned.toSet(), hasLength(5));
+    final random = Random(42);
+    final remaining = [...cities];
+    final expectedMedicus = remaining.removeAt(
+      random.nextInt(remaining.length),
+    );
+    final expectedFirstBot = remaining.removeAt(
+      random.nextInt(remaining.length),
+    );
+    expect(first.medicusCity, expectedMedicus);
+    expect(first.bots.first.city, expectedFirstBot);
+    final occupied = [first.medicusCity, ...first.bots.map((bot) => bot.city)];
+    expect(occupied.toSet(), hasLength(3));
     expect(first.medicusCity, second.medicusCity);
     expect(
       first.bots.map((bot) => bot.city),
       second.bots.map((bot) => bot.city),
     );
-    expect(first.bots.map((bot) => bot.name).toSet(), hasLength(2));
+    expect(cities.where((city) => !occupied.contains(city)), hasLength(4));
     expect(first.roundCount, 8);
   });
 
-  test('draw rejects duplicate bot colors and human cities', () {
+  test('draw rejects duplicate bot colors', () {
     expect(
       () => SetupRules.draw(
         humanCount: 1,
-        humanCities: [const City(1)],
         botColors: [BarberColor.red, BarberColor.red],
-      ),
-      throwsArgumentError,
-    );
-    expect(
-      () => SetupRules.draw(
-        humanCount: 2,
-        humanCities: [const City(1), const City(1)],
-        botColors: [BarberColor.red],
       ),
       throwsArgumentError,
     );

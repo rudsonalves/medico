@@ -26,7 +26,7 @@ Depois de mostrar as cidades iniciais, o aplicativo orienta o usuário a separar
 
 ### Interface e início da partida
 
-A tela de preparação substitui a prévia atual após a animação de abertura, preservando o tema e o fundo ilustrado. A sequência é: **quantidade de humanos e bots → cores dos bots → sorteio e apresentação das cidades → orientação dos componentes**. Antes do início, apresenta um resumo dos participantes, cores, nomes dos bots, cidades iniciais, peças a colocar e quantidade de rodadas. A configuração pode ser corrigida até a confirmação. Após confirmar, o estado inicial é criado uma única vez; reconstruir a tela não refaz sorteios.
+A tela de preparação substitui a prévia atual após a animação de abertura, preservando o tema e o fundo ilustrado. A sequência é: **quantidade de humanos e bots → cores dos bots → sorteio e apresentação das cidades → orientação dos componentes**. Antes do início, apresenta um resumo dos participantes, cores, nomes dos bots, cidades sorteadas, peças a colocar e quantidade de rodadas. A configuração pode ser corrigida até a confirmação. Após confirmar, o estado inicial é criado uma única vez; reconstruir a tela não refaz sorteios.
 
 ## Critérios de aceite
 
@@ -44,5 +44,5 @@ A tela de preparação substitui a prévia atual após a animação de abertura,
 ## Decisões de implementação
 
 - O aplicativo solicita somente as cores dos bots. O usuário verifica no jogo físico quais cores estão livres.
-- Antes do sorteio, o usuário informa as cidades iniciais dos humanos. O Medicus e os bots são sorteados entre as cidades livres.
-- O estado inicial registra que cada bot possui uma carta de entrega e um livro aberto. A identidade física dessas peças será registrada quando as regras da partida precisarem dela.
+- Primeiro é sorteada a cidade do Medicus; em seguida, as cidades dos bots, sem repetição. Os humanos escolhem suas cidades entre as restantes no tabuleiro físico, sem registrá-las no aplicativo.
+- O estado inicial registra, para cada bot, o destino da carta de entrega inicial (diferente da cidade do bot) e os dois remédios exigidos pelo livro de receitas inicial. Os componentes continuam no tabuleiro físico; o aplicativo não controla estoque de remédios.

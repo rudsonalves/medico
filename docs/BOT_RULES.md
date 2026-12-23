@@ -9,6 +9,7 @@ Este documento registra as decisões iniciais para os bots de Medico. As probabi
 - Cada bot recebe uma cor escolhida na preparação e um nome fictício.
 - Cada bot começa com seu barbeiro em uma cidade sorteada entre as **seis cidades que não contêm o Medicus** e coloca ali um de seus aprendizes, como na preparação dos jogadores.
 - Cada bot possui seu próprio marcador de prestígio.
+- Na preparação, após receber a carta de entrega inicial, registrar a cidade de destino indicada nela, que deve ser diferente da cidade inicial do bot. Registrar também os dois remédios exigidos pelo livro de receitas inicial, conforme os símbolos do componente físico. Não registrar um estoque de remédios.
 - A duração considera o **total de participantes (humanos + bots)**: **nove rodadas com três participantes** e **oito rodadas com quatro participantes**.
 
 ## Destino e movimento
@@ -56,8 +57,8 @@ Para ocupar o tabuleiro, retirar componentes de circulação e verificar as Rods
 | Instrumentos em posse, com seus tipos e cópias | Manter os instrumentos retirados de circulação e contar tipos diferentes. |
 | Total de prestígio | Resolver disputas e verificar a Rod de prestígio. |
 | Total de bancas de mercado obtidas | Verificar a Rod de bancas. |
-| Livros de receitas em posse e total de livros concluídos | Acompanhar os recursos e verificar a Rod de livros concluídos. |
-| Carta de entrega atual e total de cartas entregues | Verificar entregas e a Rod de cartas. |
+| Livros de receitas abertos, remédios exigidos e espaços já preenchidos, além do total de livros concluídos | Solicitar os remédios certos, identificar a conclusão do livro e verificar a Rod de livros concluídos. |
+| Destino da carta de entrega atual e total de cartas entregues | Verificar a entrega na cidade visitada, pedir nova carta e verificar a Rod de cartas. |
 | Total de marcadores de conhecimento retirados pelo bot | Verificar a Rod de conhecimento; os efeitos dos marcadores não são usados. |
 | Ação principal executada no turno | Excluir a mesma ação caso o bot ganhe uma disputa naquela rodada. |
 
@@ -92,6 +93,8 @@ Os limiares acima vêm da seção **Rods of Asclepius** do manual, página 12. A
 - Ao atingir **99,9%**, o bot coloca **até dois remédios** nos livros nesta rodada, respeitando espaços e símbolos disponíveis. Se houver apenas um espaço livre compatível, preenche somente esse espaço. Após uma colocação, a chance volta ao valor inicial.
 - Ao completar os dois espaços de um livro, o bot recebe imediatamente o prestígio indicado, move o livro para o conjunto de concluídos e, havendo vaga, pega um novo livro do topo. O total de livros concluídos é usado para a Rod correspondente.
 - A carta de entrega atual é entregue apenas se corresponder à cidade visitada. O bot passa a ter uma nova carta da cidade, conforme a disponibilidade do tabuleiro e a regra de entrega do manual.
+
+Ao registrar um livro novo, pedir ao usuário os remédios indicados em seus dois espaços. Em cada colocação, atualizar o espaço preenchido correspondente. Ao alcançar quatro livros concluídos, solicitar a Rod de livros uma única vez para aquele bot, seguindo a verificação física de disponibilidade descrita acima. Quando o bot chegar à cidade de destino da carta, solicitar a entrega, incrementar o total de cartas entregues e pedir ao usuário o destino da nova carta, diferente da cidade atual. Ao alcançar seis cartas entregues, solicitar a Rod de cartas uma única vez. Essas transições devem ser salvas antes de avançar a partida e não podem se repetir após reabrir o aplicativo.
 
 Ainda é preciso definir como escolher o livro e o remédio quando houver mais de uma opção e o que fazer se não houver nenhum espaço compatível.
 

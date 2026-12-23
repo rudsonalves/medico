@@ -5,7 +5,7 @@ Referência: [backlog da preparação inicial](../backlogs/01-preparacao-inicial
 ## Decisões necessárias antes da implementação
 
 - [x] Definir que somente as cores dos bots serão informadas; o usuário escolhe cores livres no jogo físico.
-- [x] Definir como informar as cidades iniciais dos humanos para excluí-las do sorteio dos bots.
+- [x] Definir que o Medicus e os bots são sorteados primeiro; humanos escolhem entre as cidades restantes no tabuleiro físico.
 - [x] Definir o que o aplicativo precisa registrar sobre a carta de entrega e o livro de receitas iniciais de cada bot.
 
 ## Implementação
@@ -17,6 +17,7 @@ Referência: [backlog da preparação inicial](../backlogs/01-preparacao-inicial
 - [x] Implementar o sorteio reproduzível das cidades iniciais do Medicus e dos bots, excluindo cidades ocupadas conforme as decisões acima.
 - [x] Criar a etapa de apresentação das cidades sorteadas com as bandeiras `assets/locations/city-01.png` a `city-07.png`, sem rótulos numéricos, e a imagem `assets/barbers/medicus.png` para o Medicus.
 - [x] Criar a etapa que orienta a separação e a colocação dos componentes de cada bot: barbeiro e aprendiz na cidade inicial, marcador de prestígio, carta de entrega e livro de receitas.
+- [x] Registrar o destino da carta inicial e os dois remédios exigidos pelo livro de cada bot antes de confirmar a preparação.
 - [x] Criar o resumo final com participantes, cores, nomes, cidades, componentes e duração; permitir corrigir a configuração antes da confirmação.
 - [x] Gerar o estado inicial uma única vez após a confirmação e conectar o fluxo à saída da animação de abertura, substituindo a tela de prévia atual.
 

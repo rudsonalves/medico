@@ -9,7 +9,7 @@ Esta estrutura evolui conforme as responsabilidades do bot forem definidas.
 - `Command`, `Result`, `Success`, `Failure` e `AppError` são os mesmos tipos do pacote local `boards_foundation`, usado em `boards/mobile`. Falhas esperadas retornam `Failure`; páginas observam o estado do comando.
 - A navegação é configurada com `go_router` em `app/medico_app.dart`. Rotas constroem páginas; ViewModels não recebem `BuildContext`.
 - Regras de jogo continuam independentes de widgets e de navegação. Novas camadas são criadas apenas quando houver uma responsabilidade concreta.
-- A partida ativa é salva em SQLite por `data/game`, atrás do contrato em `domain/game`. A confirmação só é concluída depois de salvar; na abertura, a preparação restaurada é exibida sem novo sorteio.
+- A partida ativa é salva em SQLite por `data/repositories/game` e `data/services/game`, atrás do contrato em `domain/game`. A confirmação só é concluída depois de salvar; na abertura, a preparação restaurada é exibida sem novo sorteio. As cidades humanas são escolhidas no tabuleiro físico e não entram no estado digital.
 
 ## Visão geral
 
@@ -31,7 +31,8 @@ lib/
   app/
     medico_app.dart          # tema e go_router
   data/
-    game/                   # SQLite e serialização do snapshot
+    repositories/game/      # implementação do contrato de partida
+    services/game/          # SQLite e serialização do snapshot
   domain/
     game/
       active_game_repository.dart

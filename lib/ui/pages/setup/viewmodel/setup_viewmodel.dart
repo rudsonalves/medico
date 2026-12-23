@@ -22,18 +22,16 @@ class SetupViewModel extends ChangeNotifier {
   late final Command0<Unit> clearCommand;
 
   int step = 0;
+  int activeBotIndex = 0;
   int humans = 1;
   int botsForTwo = 1;
   final List<BarberColor?> botColors = List.filled(2, null);
-  final List<City?> humanCities = List.filled(3, null);
   InitialGameState? drawn;
   InitialGameState? confirmed;
 
   int get botCount => SetupRules.botCount(humans, choiceForTwo: botsForTwo);
   bool get colorsReady =>
       botColors.take(botCount).every((color) => color != null);
-  bool get citiesReady =>
-      humanCities.take(humans).every((city) => city != null);
 
   AsyncResult<ActiveGameLoad> _load() async {
     final response =
@@ -42,15 +40,13 @@ class SetupViewModel extends ChangeNotifier {
     final game = response.value!.game;
     if (game != null) {
       humans = game.humanCount;
-      for (var i = 0; i < game.humanCities.length; i++) {
-        humanCities[i] = game.humanCities[i];
-      }
       for (var i = 0; i < game.bots.length; i++) {
         botColors[i] = game.bots[i].color;
       }
       drawn = game;
-      confirmed = game;
-      step = 3;
+      confirmed = game.bots.every((bot) => bot.resourcesReady) ? game : null;
+      step = 2;
+      activeBotIndex = 0;
       notifyListeners();
     }
     return response;
@@ -60,7 +56,6 @@ class SetupViewModel extends ChangeNotifier {
     humans = count;
     if (bots != null) botsForTwo = bots;
     botColors.fillRange(0, botColors.length, null);
-    humanCities.fillRange(0, humanCities.length, null);
     drawn = null;
     notifyListeners();
   }
@@ -70,8 +65,26 @@ class SetupViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  void chooseHumanCity(int index, City city) {
-    humanCities[index] = city;
+  void chooseDestination(int botIndex, City destination) {
+    final game = drawn;
+    if (game == null || game.bots[botIndex].city == destination) return;
+    final bots = [...game.bots];
+    bots[botIndex] = bots[botIndex].withResources(destination: destination);
+    drawn = game.withBots(bots);
+    notifyListeners();
+  }
+
+  void chooseRemedy(int botIndex, int slot, Remedy remedy) {
+    final game = drawn;
+    if (game == null || slot < 0 || slot > 1) return;
+    final bots = [...game.bots];
+    final remedies = [...bots[botIndex].recipeRemedies];
+    while (remedies.length < 2) {
+      remedies.add(null);
+    }
+    remedies[slot] = remedy;
+    bots[botIndex] = bots[botIndex].withResources(remedies: remedies);
+    drawn = game.withBots(bots);
     notifyListeners();
   }
 
@@ -81,39 +94,56 @@ class SetupViewModel extends ChangeNotifier {
   }
 
   void back() {
-    if (step == 3) drawn = null;
+    if (step == 2) drawn = null;
+    if (step == 3) activeBotIndex = drawn!.bots.length - 1;
     step--;
     notifyListeners();
   }
 
+  void completeBot(int index) {
+    final game = drawn;
+    if (game == null ||
+        index != activeBotIndex ||
+        !game.bots[index].resourcesReady) {
+      return;
+    }
+    if (index + 1 == game.bots.length) {
+      step = 3;
+    } else {
+      activeBotIndex++;
+    }
+    notifyListeners();
+  }
+
   AsyncResult<InitialGameState> _draw() async {
-    if (!colorsReady || !citiesReady) {
+    if (!colorsReady) {
       return const Failure(
         AppError(
           code: AppErrorCode.invalidData,
-          message: 'Complete as escolhas antes de sortear.',
+          message: 'Escolha as cores antes de sortear.',
         ),
       );
     }
-    final game = SetupRules.draw(
+    final result = SetupRules.draw(
       humanCount: humans,
-      humanCities: humanCities.take(humans).cast<City>().toList(),
       botColors: botColors.take(botCount).cast<BarberColor>().toList(),
       random: random,
     );
-    drawn = game;
-    step = 3;
+    drawn = result;
+    activeBotIndex = 0;
+    step = 2;
     notifyListeners();
-    return Success(game);
+    return Success(result);
   }
 
   AsyncResult<InitialGameState> _confirm() async {
     final game = drawn;
-    if (game == null) {
+    if (game == null || game.bots.any((bot) => !bot.resourcesReady)) {
       return const Failure(
         AppError(
           code: AppErrorCode.invalidData,
-          message: 'Sorteie as cidades antes de confirmar.',
+          message:
+              'Informe a carta e os remédios de cada bot antes de confirmar.',
         ),
       );
     }
@@ -132,10 +162,10 @@ class SetupViewModel extends ChangeNotifier {
     confirmed = null;
     drawn = null;
     step = 0;
+    activeBotIndex = 0;
     humans = 1;
     botsForTwo = 1;
     botColors.fillRange(0, botColors.length, null);
-    humanCities.fillRange(0, humanCities.length, null);
     notifyListeners();
     return const Success(unit);
   }

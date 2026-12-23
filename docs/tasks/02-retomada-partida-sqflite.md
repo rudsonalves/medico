@@ -4,7 +4,7 @@ Referência: [backlog](../backlogs/02-retomada-partida-sqflite.md).
 
 ## Implementação
 
-- [x] Adicionar `sqflite` e `path` e criar o repositório da partida ativa com contrato em `domain` e implementação em `data`.
+- [x] Adicionar `sqflite` e `path` e criar o repositório da partida ativa com contrato em `domain` e repository em `data/repositories` e service SQLite em `data/services`.
 - [x] Salvar e validar um snapshot versionado da preparação confirmada, com cidades, cores e ordem dos bots.
 - [x] Salvar antes de concluir a confirmação; exibir falhas e permitir nova tentativa.
 - [x] Consultar a partida ao entrar após a abertura e restaurar a tela de conclusão sem repetir sorteios.

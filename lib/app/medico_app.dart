@@ -5,7 +5,7 @@ import '../ui/theme/theme.dart';
 import '../ui/pages/splash/splash_page.dart';
 import '../ui/theme/util.dart';
 import '../ui/pages/setup/setup_page.dart';
-import '../data/game/sqlite_active_game_repository.dart';
+import '../data/repositories/game/sqlite_active_game_repository.dart';
 
 class MedicoApp extends StatefulWidget {
   const MedicoApp({super.key});

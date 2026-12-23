@@ -1,11 +1,13 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:boards_foundation/boards_foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:medico/data/game/game_snapshot_codec.dart';
-import 'package:medico/data/game/sqlite_active_game_repository.dart';
+import 'package:medico/data/services/game/game_snapshot_codec.dart';
+import 'package:medico/data/repositories/game/sqlite_active_game_repository.dart';
+import 'package:medico/data/services/game/sqlite_active_game_service.dart';
 import 'package:medico/domain/game/active_game_repository.dart';
 import 'package:medico/domain/setup/setup_state.dart';
 import 'package:medico/ui/pages/setup/viewmodel/setup_viewmodel.dart';
@@ -40,19 +42,24 @@ class MemoryGameRepository implements ActiveGameRepository {
 }
 
 void main() {
-  final initial = SetupRules.draw(
+  final drawn = SetupRules.draw(
     humanCount: 1,
-    humanCities: const [City(1)],
     botColors: const [BarberColor.blue, BarberColor.green],
     random: Random(7),
   );
+  final initial = drawn.withBots([
+    for (final bot in drawn.bots)
+      bot.withResources(
+        destination: cities.firstWhere((city) => city != bot.city),
+        remedies: [Remedy.herbs, Remedy.leeches],
+      ),
+  ]);
 
   test(
     'snapshot restores stable identifiers and rejects unsupported version',
     () {
       final codec = GameSnapshotCodec();
       final restored = codec.decode(codec.encode(initial));
-      expect(restored.humanCities, initial.humanCities);
       expect(
         restored.bots.map((bot) => bot.name),
         initial.bots.map((bot) => bot.name),
@@ -63,7 +70,61 @@ void main() {
       );
       expect(restored.medicusCity, initial.medicusCity);
       expect(restored.roundCount, initial.roundCount);
-      expect(() => codec.decode('{"version":2}'), throwsFormatException);
+      expect(
+        restored.bots.first.deliveryDestination,
+        initial.bots.first.deliveryDestination,
+      );
+      expect(
+        restored.bots.first.recipeRemedies,
+        initial.bots.first.recipeRemedies,
+      );
+      expect(() => codec.decode('{"version":3}'), throwsFormatException);
+    },
+  );
+
+  test('reads an older game without retaining human cities', () {
+    final codec = GameSnapshotCodec();
+    final legacy = jsonDecode(codec.encode(initial)) as Map<String, dynamic>;
+    legacy['version'] = 1;
+    for (final bot in legacy['bots'] as List) {
+      (bot as Map).remove('deliveryDestination');
+      bot.remove('recipeRemedies');
+    }
+    legacy['humanCities'] = [7];
+    final restored = codec.decode(jsonEncode(legacy));
+    expect(restored.medicusCity, initial.medicusCity);
+    expect(
+      restored.bots.map((bot) => bot.city),
+      initial.bots.map((bot) => bot.city),
+    );
+    expect(restored.bots.every((bot) => !bot.resourcesReady), isTrue);
+    expect(() => codec.encode(restored), throwsFormatException);
+  });
+
+  test(
+    'requires the letter destination and both book remedies before saving',
+    () async {
+      final repository = MemoryGameRepository();
+      final model = SetupViewModel(repository: repository);
+      model.drawn = drawn;
+      await model.confirmCommand.execute();
+      expect(model.confirmCommand.isFailure, isTrue);
+      for (var index = 0; index < drawn.bots.length; index++) {
+        final bot = drawn.bots[index];
+        model.chooseDestination(index, bot.city);
+        expect(model.drawn!.bots[index].deliveryDestination, isNull);
+        model.chooseDestination(
+          index,
+          cities.firstWhere((city) => city != bot.city),
+        );
+        model.chooseRemedy(index, 0, Remedy.herbs);
+        expect(model.drawn!.bots[index].resourcesReady, isFalse);
+        model.chooseRemedy(index, 1, Remedy.leeches);
+      }
+      await model.confirmCommand.execute();
+      expect(model.confirmCommand.isSuccess, isTrue);
+      expect(repository.game!.bots.every((bot) => bot.resourcesReady), isTrue);
+      model.dispose();
     },
   );
 
@@ -94,7 +155,7 @@ void main() {
     await model.loadCommand.execute();
     expect(model.confirmed, same(initial));
     expect(model.drawn, same(initial));
-    expect(model.step, 3);
+    expect(model.step, 2);
     await model.clearCommand.execute();
     expect(model.confirmed, isNull);
     expect(repository.game, isNull);
@@ -111,12 +172,12 @@ void main() {
       'CREATE TABLE active_game (id INTEGER PRIMARY KEY CHECK (id = 1), snapshot TEXT NOT NULL, updated_at TEXT NOT NULL)',
     );
     final first = SqliteActiveGameRepository(
-      openDatabase: () async => database,
+      service: SqliteActiveGameService(openDatabase: () async => database),
     );
     expect((await first.load()).value!.game, isNull);
     expect((await first.save(initial)).isSuccess, isTrue);
     final reopened = SqliteActiveGameRepository(
-      openDatabase: () async => database,
+      service: SqliteActiveGameService(openDatabase: () async => database),
     );
     final loaded = (await reopened.load()).value!.game!;
     expect(loaded.medicusCity, initial.medicusCity);
@@ -144,8 +205,8 @@ void main() {
       expect(find.text('Preparação concluída'), findsOneWidget);
       expect(find.text('Cidades sorteadas'), findsOneWidget);
       expect(find.text('Iniciar outra partida'), findsOneWidget);
-    await tester.ensureVisible(find.text('Iniciar outra partida'));
-    await tester.pump();
+      await tester.ensureVisible(find.text('Iniciar outra partida'));
+      await tester.pump();
       await tester.tap(find.text('Iniciar outra partida'));
       await tester.pump();
       await tester.tap(find.text('Cancelar'));

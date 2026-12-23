@@ -21,6 +21,12 @@ class City {
   String get flagAsset =>
       'assets/locations/city-${number.toString().padLeft(2, '0')}.png';
 
+  String get miniBannerAsset =>
+      'assets/locations/city-${number.toString().padLeft(2, '0')}-mini-banner.png';
+
+  String get shieldAsset =>
+      'assets/locations/city-${number.toString().padLeft(2, '0')}-shield.png';
+
   @override
   bool operator ==(Object other) => other is City && other.number == number;
 
@@ -30,33 +36,83 @@ class City {
 
 const cities = [City(1), City(2), City(3), City(4), City(5), City(6), City(7)];
 
+enum Remedy {
+  alraunes,
+  marigolds,
+  roseQuarz,
+  leeches,
+  herbs,
+  mushrooms,
+  hollyWater,
+}
+
+extension RemedyLabel on Remedy {
+  String get label => switch (this) {
+    Remedy.alraunes => 'Alraunes',
+    Remedy.marigolds => 'Marigolds',
+    Remedy.roseQuarz => 'Rose Quarz',
+    Remedy.leeches => 'Leeches',
+    Remedy.herbs => 'Herbs',
+    Remedy.mushrooms => 'Mushrooms',
+    Remedy.hollyWater => 'Holly Water',
+  };
+}
+
 class BotSetup {
-  const BotSetup({required this.name, required this.color, required this.city});
+  const BotSetup({
+    required this.name,
+    required this.color,
+    required this.city,
+    this.deliveryDestination,
+    this.recipeRemedies = const [],
+  });
 
   final String name;
   final BarberColor color;
   final City city;
+  final City? deliveryDestination;
+  final List<Remedy?> recipeRemedies;
 
   City get apprenticeCity => city;
   int get initialPrestige => 0;
   int get initialOpenBooks => 1;
   bool get hasInitialLetter => true;
+
+  bool get resourcesReady =>
+      deliveryDestination != null &&
+      deliveryDestination != city &&
+      recipeRemedies.length == 2 &&
+      recipeRemedies.every((remedy) => remedy != null);
+
+  BotSetup withResources({City? destination, List<Remedy?>? remedies}) =>
+      BotSetup(
+        name: name,
+        color: color,
+        city: city,
+        deliveryDestination: destination ?? deliveryDestination,
+        recipeRemedies: List.unmodifiable(remedies ?? recipeRemedies),
+      );
 }
 
 class InitialGameState {
   const InitialGameState({
     required this.humanCount,
-    required this.humanCities,
     required this.bots,
     required this.medicusCity,
     required this.roundCount,
   });
 
   final int humanCount;
-  final List<City> humanCities;
   final List<BotSetup> bots;
   final City medicusCity;
   final int roundCount;
+
+  InitialGameState withBots(List<BotSetup> newBots) => InitialGameState(
+    humanCount: humanCount,
+    bots: List.unmodifiable(newBots),
+    medicusCity: medicusCity,
+    roundCount: roundCount,
+  );
 }
 
 class SetupRules {
@@ -77,24 +133,19 @@ class SetupRules {
 
   static InitialGameState draw({
     required int humanCount,
-    required List<City> humanCities,
     required List<BarberColor> botColors,
     Random? random,
   }) {
-    final humans = humanCount;
     final bots = botColors.length;
-    if (humans < 1 ||
-        humans > 3 ||
-        bots != (humans == 2 ? bots : botCount(humans)) ||
-        (humans == 2 && bots != 1 && bots != 2) ||
-        humanCities.length != humans ||
-        botColors.toSet().length != bots ||
-        humanCities.toSet().length != humans ||
-        humanCities.any((city) => !cities.contains(city))) {
+    if (humanCount < 1 ||
+        humanCount > 3 ||
+        (humanCount != 2 && bots != botCount(humanCount)) ||
+        (humanCount == 2 && bots != 1 && bots != 2) ||
+        botColors.toSet().length != bots) {
       throw ArgumentError('Preparação inválida');
     }
 
-    final available = [...cities]..removeWhere(humanCities.contains);
+    final available = [...cities];
     final source = random ?? Random();
     final medicusCity = available.removeAt(source.nextInt(available.length));
     const names = ['Arven', 'Belina', 'Corvin'];
@@ -109,11 +160,10 @@ class SetupRules {
       );
     }
     return InitialGameState(
-      humanCount: humans,
-      humanCities: List.unmodifiable(humanCities),
-      bots: List.unmodifiable(botSetups),
+      humanCount: humanCount,
       medicusCity: medicusCity,
-      roundCount: roundCount(humans, bots),
+      bots: List.unmodifiable(botSetups),
+      roundCount: roundCount(humanCount, bots),
     );
   }
 }

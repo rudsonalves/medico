@@ -8,15 +8,15 @@ Referências: [arquitetura](../ARCHITECTURE.md), [preparação inicial](01-prepa
 
 ## Estado atual e limite da entrega
 
-Hoje `InitialGameState` contém participantes, cidades, bots e duração, mas `SetupViewModel.confirmed` existe apenas em memória. Ainda não há tela nem estado das rodadas. A primeira entrega persistirá a preparação confirmada e a restaurará na tela de conclusão. A estrutura de persistência deverá permitir acrescentar os dados da rodada quando essa funcionalidade existir; não se deve inventar agora campos para regras ainda indefinidas.
+Hoje `InitialGameState` contém participantes, cidade do Medicus, bots e duração, mas `SetupViewModel.confirmed` existe apenas em memória. Ainda não há tela nem estado das rodadas. A primeira entrega persistirá a preparação confirmada e a restaurará na tela de conclusão. A estrutura de persistência deverá permitir acrescentar os dados da rodada quando essa funcionalidade existir; não se deve inventar agora campos para regras ainda indefinidas.
 
 ## Escopo
 
 ### Modelo e armazenamento
 
-- Adicionar `sqflite` e `path` às dependências. Criar um contrato de repositório de partida ativa em `domain` e sua implementação SQLite em `data`, mantendo SQL e mapas fora da UI e das regras de jogo.
+- Adicionar `sqflite` e `path` às dependências. Criar um contrato de repositório de partida ativa em `domain` e o repository em `data/repositories` e o service SQLite em `data/services`, mantendo SQL e mapas fora da UI e das regras de jogo.
 - Manter **uma partida ativa** por instalação. Registrar identificador, versão do formato, estado confirmado e data da última atualização. A decisão de iniciar outra partida deve substituir a ativa somente após uma ação explícita do usuário.
-- Serializar valores do domínio por identificadores estáveis: número da cidade, nome da cor e campos próprios dos bots. Restaurar as listas na ordem original e validar o estado lido antes de apresentá-lo.
+- Serializar valores do domínio por identificadores estáveis: número da cidade do Medicus e de cada bot, nome da cor e campos próprios dos bots. Restaurar as listas na ordem original e validar o estado lido antes de apresentá-lo.
 - Criar a versão inicial do banco e prever migrações de esquema. Tratar versões ou dados incompatíveis como falha recuperável, sem apagar silenciosamente a partida.
 
 ### Salvamento e retomada
@@ -33,7 +33,7 @@ Hoje `InitialGameState` contém participantes, cidades, bots e duração, mas `S
 
 ## Critérios de aceite
 
-- Confirmar a preparação, encerrar o processo e abrir o aplicativo novamente restaura os mesmos humanos, cidades, nomes, cores e cidades dos bots, cidade do Medicus e quantidade de rodadas.
+- Confirmar a preparação, encerrar o processo e abrir o aplicativo novamente restaura a mesma quantidade de humanos, nomes, cores e cidades dos bots, cidade do Medicus e quantidade de rodadas.
 - A restauração não chama `SetupRules.draw` novamente e não altera a ordem dos bots.
 - Enquanto o salvamento não termina, a confirmação não pode ser disparada duas vezes. Falha ao gravar ou ler produz `Failure`/`AppError` observável pela UI e permite nova tentativa, sem indicar sucesso indevidamente.
 - Uma instalação sem partida salva entra na preparação normalmente.
