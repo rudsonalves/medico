@@ -1,5 +1,42 @@
 # Changelog
 
+## 2026/12/25 - app/setup-05
+
+Reworked the four-step game setup so that the city draw leads to Medicus placement and then to each bot’s preparation on the setup page. Players record starting delivery destinations and remedies directly from the illustrated letters and recipe books, then review their choices before confirming.
+
+The change also updates setup artwork, moves restart confirmation into the page, and revises widget tests for the new preparation and saved-game flows.
+
+1. **`lib/ui/pages/setup/setup_page.dart`**
+
+   * Replaced the centered card with a top-aligned, scrollable layout over the smoked-glass background.
+   * Replaced the multi-step bot dialog with in-page preparation. Added navigation between Medicus and the bots, and let players reopen a specific bot from the review and return to it after making corrections.
+   * Moved restart confirmation into the page for both completed setup and saved-game load failures. A successful restart resets the preparation view and reloads game state.
+
+2. **`lib/ui/pages/setup/widgets/`**
+
+   * Added `setup_sections.dart` for participant controls, bot selection, placement instructions, and final review. The bot color step includes the participant controls and displays a generic barber image until a color is selected.
+   * Added Medicus placement instructions that specify two neutral apprentices for three total participants and one otherwise, with the prestige marker starting at 2. Bot preparation shows the active bot’s city and starting components alongside previously prepared bots, and requires a destination and both remedies before advancing.
+   * Added `setup_dialogs.dart` with dedicated pickers for bot colors, destination banners, and individual remedy slots. The color picker disables colors assigned to other bots, and the destination picker excludes the origin city.
+   * Added `setup_controls.dart` for navigation, restart confirmation, and the completed setup view. The completed view displays the component summary without the review-stage confirmation prompt. Final instructions direct human players to the remaining cities and the manual, and explain that bot remedy placement and letter delivery will be guided during play.
+
+3. **`lib/ui/components/delivery_letter.dart` and `lib/ui/components/recipe_book.dart`**
+
+   * Made the letter destination optional and added a selection callback to the destination banner. An empty editable destination displays a question mark and shows the selected city banner after selection.
+   * Added optional selection callbacks for both recipe book slots. Editable slots display question marks until remedies are selected, then show the selected remedy artwork. Both components support read-only rendering in the review and completed views.
+
+4. **`assets/barbers/`, `assets/market_stalls/`, and `assets/remedies/`**
+
+   * Updated the apprentice artwork and added the generic barber image and blue, green, red, and yellow apprentice variants.
+   * Added the market stall image and updated the artwork for alraunes, herbs, holy water, leeches, marigolds, mushrooms, and rose quartz.
+
+5. **`test/setup_page_test.dart` and `test/game_persistence_test.dart`**
+
+   * Added coverage for the top-aligned layout and updated the setup tests to exercise the barber placeholder, unique color selection, Medicus-first preparation, and direct interaction with delivery letters and remedy slots.
+   * Updated assertions for the side-by-side component layout, selected remedy artwork, and final instructions. Revised saved-game tests to check the completion view and exercise cancellation and confirmation of the in-page restart.
+
+### Conclusion
+
+Setup now guides players through physical placement and resource selection in the same flow, with a review step for correcting bot choices before saving. Confirmed games reopen to a read-only setup summary with an explicit restart action.
 ## 2026/12/23 - app/setup-04
 
 Delivery letters now show the sending bot’s city shield alongside the destination city’s banner. The completed setup screen labels its reset action `Reiniciar preparação`, with widget tests covering the letter artwork and both outcomes of the reset confirmation.

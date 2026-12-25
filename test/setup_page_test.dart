@@ -54,6 +54,15 @@ void main() {
     },
   );
 
+  testWidgets('setup content sits at the top directly over the glass', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: SetupPage()));
+    await tester.pump();
+    expect(find.byType(Card), findsNothing);
+    expect(tester.getTopLeft(find.text('Medico')).dy, lessThan(100));
+  });
+
   testWidgets('bot colors are unique without selecting human colors', (
     tester,
   ) async {
@@ -62,11 +71,29 @@ void main() {
     await tester.tap(find.text('Continuar'));
     await tester.pump();
 
-    expect(find.text('Bot 1'), findsOneWidget);
-    expect(find.text('Bot 2'), findsOneWidget);
+    expect(
+      find.text('Quantos jogadores humanos participarão?'),
+      findsOneWidget,
+    );
+    expect(find.text('Bot 1:'), findsOneWidget);
+    expect(find.text('Bot 2:'), findsOneWidget);
+    final placeholder = tester.widget<Image>(
+      find.descendant(
+        of: find.byKey(const ValueKey('select-bot-0')),
+        matching: find.byType(Image),
+      ),
+    );
+    expect(
+      (placeholder.image as AssetImage).assetName,
+      'assets/barbers/barbier.png',
+    );
     expect(find.textContaining('Jogador humano'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('select-bot-0')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('bot-color-0-blue')));
-    await tester.pump();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('select-bot-1')));
+    await tester.pumpAndSettle();
     expect(
       tester
           .widget<ChoiceChip>(find.byKey(const ValueKey('bot-color-1-blue')))
@@ -74,7 +101,7 @@ void main() {
       isNull,
     );
     await tester.tap(find.byKey(const ValueKey('bot-color-1-green')));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(
       tester
           .widget<FilledButton>(
@@ -93,70 +120,138 @@ void main() {
     expect(find.text('A partida terá 2 bots.'), findsOneWidget);
     await tester.tap(find.text('Continuar'));
     await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('select-bot-0')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('bot-color-0-blue')));
-    await tester.pump();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('select-bot-1')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('bot-color-1-green')));
-    await tester.pump();
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Sortear cidades'));
     await tester.pump();
-    expect(find.text('Bot 1 de 2'), findsOneWidget);
-    expect(find.text('Arven'), findsWidgets);
+    expect(find.text('1º · Medicus'), findsOneWidget);
+    expect(find.text('Arven'), findsNothing);
     expect(find.byKey(const ValueKey('human-city-0-1')), findsNothing);
     expect(find.text('Confirmar preparação'), findsNothing);
     expect(find.text('Preparação concluída'), findsNothing);
 
     expect(find.byKey(const ValueKey('delivery-letter-0')), findsNothing);
-    expect(find.text('Cidade inicial sorteada'), findsOneWidget);
-    await tester.tap(find.text('Continuar').last);
+    await tester.ensureVisible(find.text('Preparar bot 1'));
+    await tester.tap(find.text('Preparar bot 1'));
     await tester.pump();
+    expect(find.text('2º · Bot 1 · Arven'), findsOneWidget);
+    expect(find.textContaining('Toque na flâmula da carta'), findsOneWidget);
+    expect(find.textContaining('tabuleiro do jogador'), findsNothing);
+    expect(find.byKey(const ValueKey('delivery-letter-0')), findsOneWidget);
+    expect(find.textContaining('Pegue a carta'), findsNothing);
+    final componentsRow = find
+        .ancestor(
+          of: find.byKey(const ValueKey('delivery-letter-0')),
+          matching: find.byType(Row),
+        )
+        .first;
+    expect(
+      find.descendant(
+        of: componentsRow,
+        matching: find.byKey(const ValueKey('recipe-book-0')),
+      ),
+      findsOneWidget,
+    );
+    await tester.ensureVisible(find.byKey(const ValueKey('letter-banner')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('letter-banner')));
+    await tester.pumpAndSettle();
     final destination =
         find.byKey(const ValueKey('letter-0-1')).evaluate().isNotEmpty ? 1 : 2;
     final destinationChip = find.byKey(ValueKey('letter-0-$destination'));
     await tester.ensureVisible(destinationChip);
     await tester.pump();
     await tester.tap(destinationChip);
-    await tester.pump();
-    expect(tester.widget<ChoiceChip>(destinationChip).selected, isTrue);
-    await tester.tap(find.text('Continuar').last);
-    await tester.pump();
-    expect(
-      find.text('Selecione os dois remédios do livro inicial.'),
-      findsOneWidget,
-    );
-    expect(find.byKey(const ValueKey('remedy-0-0-alraunes')), findsOneWidget);
-    expect(find.text('Bot 1 de 2'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(destinationChip, findsNothing);
+    expect(find.byKey(const ValueKey('letter-banner')), findsOneWidget);
+    expect(find.byKey(const ValueKey('recipe-book-0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('book-remedy-0')), findsOneWidget);
+    expect(find.text('2º · Bot 1 · Arven'), findsOneWidget);
 
     for (final slot in [0, 1]) {
       final remedy = slot == 0 ? 'alraunes' : 'marigolds';
+      await tester.ensureVisible(find.byKey(ValueKey('book-remedy-$slot')));
+      await tester.pump();
+      await tester.tap(find.byKey(ValueKey('book-remedy-$slot')));
+      await tester.pumpAndSettle();
       final chip = find.byKey(ValueKey('remedy-0-$slot-$remedy'));
       await tester.ensureVisible(chip);
       await tester.tap(chip);
       await tester.pumpAndSettle();
+      final bookButton = find.byKey(ValueKey('book-remedy-$slot'));
+      expect(
+        find.descendant(of: bookButton, matching: find.text('?')),
+        findsNothing,
+      );
+      final selectedImage = tester.widget<Image>(
+        find.descendant(of: bookButton, matching: find.byType(Image)),
+      );
+      expect(
+        (selectedImage.image as AssetImage).assetName,
+        'assets/remedies/$remedy.png',
+      );
     }
-    await tester.tap(find.text('Concluir bot'));
-    await tester.pumpAndSettle();
-    expect(find.text('Bot 2 de 2'), findsOneWidget);
-    expect(find.text('Cidade inicial sorteada'), findsOneWidget);
-    await tester.tap(find.text('Continuar').last);
+    await tester.ensureVisible(find.text('Próximo bot'));
     await tester.pump();
+    await tester.tap(find.text('Próximo bot'));
+    await tester.pumpAndSettle();
+    expect(find.text('2º · Bot 2 · Belina'), findsOneWidget);
+    expect(find.text('2º · Bot 1 · Arven'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('letter-banner')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('letter-banner')));
+    await tester.pumpAndSettle();
     final secondDestination =
         find.byKey(const ValueKey('letter-1-1')).evaluate().isNotEmpty ? 1 : 2;
     await tester.tap(find.byKey(ValueKey('letter-1-$secondDestination')));
     await tester.pump();
-    await tester.tap(find.text('Continuar').last);
-    await tester.pump();
     for (final slot in [0, 1]) {
       final remedy = slot == 0 ? 'alraunes' : 'marigolds';
+      await tester.ensureVisible(find.byKey(ValueKey('book-remedy-$slot')));
+      await tester.pump();
+      await tester.tap(find.byKey(ValueKey('book-remedy-$slot')));
+      await tester.pumpAndSettle();
       final chip = find.byKey(ValueKey('remedy-1-$slot-$remedy'));
       await tester.ensureVisible(chip);
       await tester.tap(chip);
       await tester.pumpAndSettle();
     }
-    await tester.tap(find.text('Concluir bot'));
+    await tester.ensureVisible(find.text('Orientações finais'));
+    await tester.pump();
+    await tester.tap(find.text('Orientações finais'));
     await tester.pumpAndSettle();
-    expect(find.text('Cidades sorteadas'), findsOneWidget);
+    expect(find.text('3º · Orientações finais'), findsOneWidget);
+    expect(find.textContaining('Toque na flâmula da carta'), findsNothing);
+    expect(
+      find.textContaining(
+        'A colocação dos remédios para completar os livros dos bots',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text('O barbeiro Arven inicia com a carta e o livro abaixo.'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('preparação de jogador descrita no manual'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Embaralhe os instrumentos'), findsNothing);
     expect(find.byKey(const ValueKey('delivery-letter-0')), findsOneWidget);
     expect(find.byKey(const ValueKey('delivery-letter-1')), findsOneWidget);
+    expect(
+      find.text(
+        'A preparação foi concluída. Confirme suas escolhas para iniciarmos a partida.',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Confirmar preparação'), findsOneWidget);
   });
 }

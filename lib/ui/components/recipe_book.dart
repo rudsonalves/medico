@@ -3,9 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/setup/setup_state.dart';
 
 class RecipeBook extends StatelessWidget {
-  const RecipeBook({super.key, required this.remedies});
+  const RecipeBook({super.key, required this.remedies, this.onSelectRemedy});
 
   final List<Remedy?> remedies;
+  final ValueChanged<int>? onSelectRemedy;
 
   @override
   Widget build(BuildContext context) {
@@ -44,6 +45,33 @@ class RecipeBook extends StatelessWidget {
                   'assets/recipe_books/book-star.png',
                   width: 15,
                   height: 15,
+                ),
+              ),
+          if (onSelectRemedy != null)
+            for (var slot = 0; slot < 2; slot++)
+              Positioned(
+                left: slot == 0 ? 17 : 83,
+                top: 17,
+                child: SizedBox(
+                  width: 32,
+                  height: 36,
+                  child: TextButton(
+                    key: ValueKey('book-remedy-$slot'),
+                    onPressed: () => onSelectRemedy!(slot),
+                    style: TextButton.styleFrom(
+                      padding: EdgeInsets.zero,
+                      backgroundColor: (slot == 0 ? first : second) == null
+                          ? Colors.white70
+                          : Colors.transparent,
+                    ),
+                    child: (slot == 0 ? first : second) == null
+                        ? const Text('?')
+                        : Image.asset(
+                            (slot == 0 ? first : second)!.asset,
+                            width: 32,
+                            height: 32,
+                          ),
+                  ),
                 ),
               ),
         ],

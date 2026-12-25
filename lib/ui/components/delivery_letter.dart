@@ -6,11 +6,13 @@ class DeliveryLetter extends StatelessWidget {
   const DeliveryLetter({
     super.key,
     required this.originCity,
-    required this.destinationCity,
+    this.destinationCity,
+    this.onSelectDestination,
   });
 
   final City originCity;
-  final City destinationCity;
+  final City? destinationCity;
+  final VoidCallback? onSelectDestination;
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -28,10 +30,21 @@ class DeliveryLetter extends StatelessWidget {
         Positioned(
           left: 60,
           top: 47,
-          child: Image.asset(
-            destinationCity.miniBannerAsset,
+          child: SizedBox(
             width: 38,
             height: 70,
+            child: onSelectDestination == null
+                ? destinationCity == null
+                      ? const SizedBox.shrink()
+                      : Image.asset(destinationCity!.miniBannerAsset)
+                : TextButton(
+                    key: const ValueKey('letter-banner'),
+                    onPressed: onSelectDestination,
+                    style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                    child: destinationCity == null
+                        ? const Text('?')
+                        : Image.asset(destinationCity!.miniBannerAsset),
+                  ),
           ),
         ),
       ],
