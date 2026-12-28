@@ -1,12 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../domain/setup/setup_state.dart';
+import '/domain/setup/setup_state.dart';
 
 class RecipeBook extends StatelessWidget {
-  const RecipeBook({super.key, required this.remedies, this.onSelectRemedy});
-
   final List<Remedy?> remedies;
   final ValueChanged<int>? onSelectRemedy;
+
+  const RecipeBook({
+    super.key,
+    required this.remedies,
+    this.onSelectRemedy,
+  });
 
   @override
   Widget build(BuildContext context) {

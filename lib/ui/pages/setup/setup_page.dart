@@ -6,14 +6,22 @@ import 'package:material_ui/material_ui.dart';
 import '/app/routing/routes.dart';
 import '/ui/components/smoked_glass.dart';
 import 'viewmodel/setup_viewmodel.dart';
-import 'widgets/setup_controls.dart';
+import 'widgets/setup_bot_preparation.dart';
+import 'widgets/setup_bot_selection.dart';
+import 'widgets/setup_completion.dart';
+import 'widgets/setup_components.dart';
 import 'widgets/setup_dialogs.dart';
-import 'widgets/setup_sections.dart';
+import 'widgets/setup_navigation.dart';
+import 'widgets/setup_participants.dart';
+import 'widgets/setup_restart.dart';
 
 class SetupPage extends StatefulWidget {
-  const SetupPage({super.key, required this.createViewmodel});
-
   final SetupViewModel Function() createViewmodel;
+
+  const SetupPage({
+    super.key,
+    required this.createViewmodel,
+  });
 
   @override
   State<SetupPage> createState() => _SetupPageState();
@@ -42,13 +50,6 @@ class _SetupPageState extends State<SetupPage> {
     _viewmodel.startGameCommand.removeListener(_onGameReady);
     _viewmodel.dispose();
     super.dispose();
-  }
-
-  void _onGameReady() {
-    if (!mounted || _viewmodel.confirmed?.progress == null) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) GoRouter.maybeOf(context)?.goNamed(AppRoute.game.name);
-    });
   }
 
   @override
@@ -204,6 +205,13 @@ class _SetupPageState extends State<SetupPage> {
         ),
       ),
     );
+  }
+
+  void _onGameReady() {
+    if (!mounted || _viewmodel.confirmed?.progress == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) GoRouter.maybeOf(context)?.goNamed(AppRoute.game.name);
+    });
   }
 
   Future<void> _openBotColorDialog(int botIndex) => showDialog<void>(

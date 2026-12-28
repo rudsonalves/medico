@@ -1,8 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../domain/setup/setup_state.dart';
+import '/domain/setup/setup_state.dart';
 
 class SetupBotColorDialog extends StatelessWidget {
+  final int botIndex;
+  final BarberColor? selected;
+  final Set<BarberColor?> used;
+  final ValueChanged<BarberColor> onSelect;
+
   const SetupBotColorDialog({
     super.key,
     required this.botIndex,
@@ -10,11 +15,6 @@ class SetupBotColorDialog extends StatelessWidget {
     required this.used,
     required this.onSelect,
   });
-
-  final int botIndex;
-  final BarberColor? selected;
-  final Set<BarberColor?> used;
-  final ValueChanged<BarberColor> onSelect;
 
   @override
   Widget build(BuildContext context) => AlertDialog(

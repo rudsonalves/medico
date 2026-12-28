@@ -1,18 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../domain/setup/setup_state.dart';
+import '/domain/setup/setup_state.dart';
 
 class DeliveryLetter extends StatelessWidget {
+  final City originCity;
+  final City? destinationCity;
+  final VoidCallback? onSelectDestination;
+
   const DeliveryLetter({
     super.key,
     required this.originCity,
     this.destinationCity,
     this.onSelectDestination,
   });
-
-  final City originCity;
-  final City? destinationCity;
-  final VoidCallback? onSelectDestination;
 
   @override
   Widget build(BuildContext context) => SizedBox(

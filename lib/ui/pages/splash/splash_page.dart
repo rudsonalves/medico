@@ -6,9 +6,12 @@ import '/ui/components/smoked_glass.dart';
 import 'viewmodel/splash_viewmodel.dart';
 
 class SplashPage extends StatefulWidget {
-  const SplashPage({super.key, required this.createViewmodel});
-
   final SplashViewModel Function() createViewmodel;
+
+  const SplashPage({
+    super.key,
+    required this.createViewmodel,
+  });
 
   @override
   State<SplashPage> createState() => _SplashPageState();

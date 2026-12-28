@@ -1,11 +1,44 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../domain/game/bot_action_rules.dart';
-import '../../../../domain/game/game_progress.dart';
-import '../../../../domain/setup/setup_state.dart';
-import 'game_controls.dart';
+import '/domain/game/bot_action_rules.dart';
+import '/domain/game/game_progress.dart';
+import '/domain/setup/setup_state.dart';
+import 'city_choice.dart';
+import 'number_choice.dart';
+import 'remedy_choice.dart';
 
 class BotSection extends StatelessWidget {
+  final GameProgress progress;
+  final String botName;
+  final bool saving;
+  final bool needsNewLetter;
+  final bool needsNewBook;
+  final List<int> completedBookIndices;
+  final City? newLetter;
+  final Remedy? firstRemedy;
+  final Remedy? secondRemedy;
+  final int? instrument;
+  final int? secondInstrument;
+  final Map<int, int> bookPrestige;
+  final bool marketCompleted;
+  final bool marketUnavailable;
+  final bool letterUnavailable;
+  final bool bookUnavailable;
+  final VoidCallback onPlan;
+  final VoidCallback onComplete;
+  final VoidCallback onRejectAction;
+  final VoidCallback onSkipBookFill;
+  final ValueChanged<City?> onNewLetter;
+  final ValueChanged<Remedy?> onFirstRemedy;
+  final ValueChanged<Remedy?> onSecondRemedy;
+  final ValueChanged<int?> onInstrument;
+  final ValueChanged<int?> onSecondInstrument;
+  final void Function(int bookIndex, int? value) onBookPrestige;
+  final ValueChanged<bool?> onMarketCompleted;
+  final ValueChanged<bool?> onMarketUnavailable;
+  final ValueChanged<bool?> onLetterUnavailable;
+  final ValueChanged<bool?> onBookUnavailable;
+
   const BotSection({
     super.key,
     required this.progress,
@@ -39,37 +72,6 @@ class BotSection extends StatelessWidget {
     required this.onLetterUnavailable,
     required this.onBookUnavailable,
   });
-
-  final GameProgress progress;
-  final String botName;
-  final bool saving;
-  final bool needsNewLetter;
-  final bool needsNewBook;
-  final List<int> completedBookIndices;
-  final City? newLetter;
-  final Remedy? firstRemedy;
-  final Remedy? secondRemedy;
-  final int? instrument;
-  final int? secondInstrument;
-  final Map<int, int> bookPrestige;
-  final bool marketCompleted;
-  final bool marketUnavailable;
-  final bool letterUnavailable;
-  final bool bookUnavailable;
-  final VoidCallback onPlan;
-  final VoidCallback onComplete;
-  final VoidCallback onRejectAction;
-  final VoidCallback onSkipBookFill;
-  final ValueChanged<City?> onNewLetter;
-  final ValueChanged<Remedy?> onFirstRemedy;
-  final ValueChanged<Remedy?> onSecondRemedy;
-  final ValueChanged<int?> onInstrument;
-  final ValueChanged<int?> onSecondInstrument;
-  final void Function(int bookIndex, int? value) onBookPrestige;
-  final ValueChanged<bool?> onMarketCompleted;
-  final ValueChanged<bool?> onMarketUnavailable;
-  final ValueChanged<bool?> onLetterUnavailable;
-  final ValueChanged<bool?> onBookUnavailable;
 
   @override
   Widget build(BuildContext context) {

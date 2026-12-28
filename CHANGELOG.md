@@ -1,5 +1,38 @@
 # Changelog
 
+## 2026/12/28 - app/setup-10
+
+Refactored the setup and game screens so each independent widget lives in a named file and is imported directly where it is used. Updated the UI guidelines to document this structure and aligned Dart formatting and import conventions across the affected code.
+
+1. **`lib/ui/pages/setup/`**
+
+   * Replaced `setup_controls.dart` and `setup_sections.dart` with dedicated widgets for participant selection, bot selection and preparation, component review, summary, completion, navigation, and restart.
+   * Extracted the bot section, Medicus section, and result tile into their own files for reuse within setup. Kept related dialogs together in `setup_dialogs.dart`.
+   * Updated `SetupPage` to import its widgets directly and kept the game-ready navigation callback in the page. Standardized imports and constructor layout in the setup ViewModel and bot color dialog.
+
+2. **`lib/ui/pages/game/`**
+
+   * Removed `game_controls.dart` and moved `RodSection`, `CityChoice`, `NumberChoice`, and `RemedyChoice` into individual files.
+   * Updated `GamePage`, `BotSection`, and `DisputeSection` to import the controls they use directly. Standardized imports and declaration layout in the game ViewModel.
+
+3. **`lib/app/medico_app.dart`, `lib/ui/components/`, and `lib/ui/pages/splash/`**
+
+   * Standardized library-root imports in the app entry point, the shared `DeliveryLetter` and `RecipeBook` widgets, and the splash ViewModel.
+   * Aligned field ordering and constructor formatting in the shared widgets and splash classes.
+
+4. **`lib/AGENT.md` and UI `AGENT.md` files**
+
+   * Documented where shared and flow-specific widgets belong, how to name widget files in `snake_case`, and how to import them directly without `part` declarations.
+   * Clarified that pages own composition, callbacks, and lifecycle. Documented the setup and game widget layouts, including the exception for closely related setup dialogs.
+
+5. **`.vscode/settings.json` and `analysis_options.yaml`**
+
+   * Added a VS Code workspace setting to trim trailing whitespace.
+   * Configured the Dart formatter to preserve trailing commas and removed the boilerplate analyzer comments.
+
+### Conclusion
+
+The setup and game UI now have clearer component boundaries while preserving the existing interactions and navigation. The project guidelines and formatter settings support the same conventions for future changes.
 ## 2026/12/28 - app/setup-09
 
 Centralized dependency injection and routing for the splash, setup, and game flows. The application supplies ViewModel factories through named routes, and each page owns the lifecycle of its ViewModel. Setup and gameplay now require an active-game repository for persistence.

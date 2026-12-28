@@ -1,9 +1,9 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../ui/theme/theme.dart';
-import '../ui/theme/util.dart';
-import '../domain/game/active_game_repository.dart';
+import '/domain/game/active_game_repository.dart';
+import '/ui/theme/theme.dart';
+import '/ui/theme/util.dart';
 import 'dependencies/app_container.dart';
 import 'routing/router.dart';
 

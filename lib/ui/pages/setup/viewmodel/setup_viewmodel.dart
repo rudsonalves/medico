@@ -1,15 +1,20 @@
 import 'dart:math';
 
-import '../../../../core/foundation/command.dart';
-
 import 'package:flutter/foundation.dart';
 
+import '/core/foundation/command.dart';
 import '/domain/game/active_game_repository.dart';
 import '/domain/game/game_progress.dart';
 import '/domain/setup/setup_state.dart';
 
 class SetupViewModel extends ChangeNotifier {
-  SetupViewModel({this.random, required this.repository}) {
+  final Random? random;
+  final ActiveGameRepository repository;
+
+  SetupViewModel({
+    this.random,
+    required this.repository,
+  }) {
     loadCommand = Command0(_load);
     drawCommand = Command0(_draw);
     confirmCommand = Command0(_confirm);
@@ -17,8 +22,6 @@ class SetupViewModel extends ChangeNotifier {
     clearCommand = Command0(_clear);
   }
 
-  final Random? random;
-  final ActiveGameRepository repository;
   late final Command0<ActiveGameLoad> loadCommand;
   late final Command0<InitialGameState> drawCommand;
   late final Command0<InitialGameState> confirmCommand;

@@ -8,12 +8,15 @@ import '/domain/setup/setup_state.dart';
 import 'viewmodel/game_viewmodel.dart';
 import 'widgets/bot_section.dart';
 import 'widgets/dispute_section.dart';
-import 'widgets/game_controls.dart';
+import 'widgets/rod_section.dart';
 
 class GamePage extends StatefulWidget {
-  const GamePage({super.key, required this.createViewmodel});
-
   final GameViewModel Function() createViewmodel;
+
+  const GamePage({
+    super.key,
+    required this.createViewmodel,
+  });
 
   @override
   State<GamePage> createState() => _GamePageState();

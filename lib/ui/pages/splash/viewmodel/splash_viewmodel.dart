@@ -1,15 +1,15 @@
-import '../../../../core/foundation/command.dart';
-
-import '../../../../domain/game/active_game_repository.dart';
+import '/core/foundation/command.dart';
+import '/domain/game/active_game_repository.dart';
 
 enum SplashDestination { setup, game }
 
 class SplashViewModel {
+  final ActiveGameRepository repository;
+
   SplashViewModel(this.repository) {
     initialize = Command0(_initialize);
   }
 
-  final ActiveGameRepository repository;
   late final Command0<SplashDestination> initialize;
 
   AsyncResult<SplashDestination> _initialize() async {

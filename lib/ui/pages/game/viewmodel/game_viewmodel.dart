@@ -1,13 +1,12 @@
 import 'dart:math';
 
-import '../../../../core/foundation/command.dart';
-
 import 'package:flutter/foundation.dart';
 
-import '../../../../domain/game/active_game_repository.dart';
-import '../../../../domain/game/game_flow.dart';
-import '../../../../domain/game/game_progress.dart';
-import '../../../../domain/setup/setup_state.dart';
+import '/core/foundation/command.dart';
+import '/domain/game/active_game_repository.dart';
+import '/domain/game/game_flow.dart';
+import '/domain/game/game_progress.dart';
+import '/domain/setup/setup_state.dart';
 
 enum GameIntentType {
   finishMedicus,
@@ -23,28 +22,38 @@ enum GameIntentType {
 }
 
 class GameIntent {
-  const GameIntent(this.type, {this.input, this.botIndex, this.city, this.rod});
   final GameIntentType type;
   final BotTurnInput? input;
   final int? botIndex;
   final City? city;
   final RodKind? rod;
+
+  const GameIntent(
+    this.type, {
+    this.input,
+    this.botIndex,
+    this.city,
+    this.rod,
+  });
 }
 
 class GameViewModel extends ChangeNotifier {
-  GameViewModel(this._game, {required this.repository, Random? random})
-    : _random = random ?? Random() {
+  InitialGameState? _game;
+  final ActiveGameRepository repository;
+  final Random _random;
+  late final Command0<InitialGameState> loadCommand;
+  late final Command1<InitialGameState, GameIntent> actionCommand;
+  late final Command0<Unit> restartCommand;
+
+  GameViewModel(
+    this._game, {
+    required this.repository,
+    Random? random,
+  }) : _random = random ?? Random() {
     loadCommand = Command0(_load);
     actionCommand = Command1(_act);
     restartCommand = Command0(_restart);
   }
-
-  final ActiveGameRepository repository;
-  final Random _random;
-  InitialGameState? _game;
-  late final Command0<InitialGameState> loadCommand;
-  late final Command1<InitialGameState, GameIntent> actionCommand;
-  late final Command0<Unit> restartCommand;
 
   InitialGameState? get loadedGame => _game;
   InitialGameState get game => _game!;

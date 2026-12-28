@@ -1,10 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../domain/game/game_progress.dart';
-import '../../../../domain/setup/setup_state.dart';
-import 'game_controls.dart';
+import '/domain/game/game_progress.dart';
+import '/domain/setup/setup_state.dart';
+import 'city_choice.dart';
 
 class DisputeSection extends StatelessWidget {
+  final GameProgress progress;
+  final List<String> botNames;
+  final bool saving;
+  final City? medicusWinCity;
+  final ValueChanged<int> onBotWon;
+  final ValueChanged<City?> onMedicusCityChanged;
+  final VoidCallback onMedicusWon;
+  final VoidCallback onFinish;
+
   const DisputeSection({
     super.key,
     required this.progress,
@@ -16,15 +25,6 @@ class DisputeSection extends StatelessWidget {
     required this.onMedicusWon,
     required this.onFinish,
   });
-
-  final GameProgress progress;
-  final List<String> botNames;
-  final bool saving;
-  final City? medicusWinCity;
-  final ValueChanged<int> onBotWon;
-  final ValueChanged<City?> onMedicusCityChanged;
-  final VoidCallback onMedicusWon;
-  final VoidCallback onFinish;
 
   @override
   Widget build(BuildContext context) => Column(
