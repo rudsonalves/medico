@@ -3,6 +3,22 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medico/domain/setup/setup_state.dart';
 
+class SequenceRandom implements Random {
+  SequenceRandom(this.values);
+
+  final List<int> values;
+  int index = 0;
+
+  @override
+  int nextInt(int max) => values[index++] % max;
+
+  @override
+  bool nextBool() => throw UnimplementedError();
+
+  @override
+  double nextDouble() => throw UnimplementedError();
+}
+
 void main() {
   test('participant combinations determine bot and round counts', () {
     expect(SetupRules.botCount(1), 2);
@@ -54,4 +70,62 @@ void main() {
       throwsArgumentError,
     );
   });
+
+  test('strategies are assigned once and survive resource corrections', () {
+    final game = SetupRules.draw(
+      humanCount: 1,
+      botColors: [BarberColor.blue, BarberColor.green],
+      random: Random(5),
+    );
+    final assigned = SetupRules.assignStrategies(game, random: Random(8));
+    final repeated = SetupRules.assignStrategies(assigned, random: Random(99));
+    expect(
+      assigned.bots.map((bot) => bot.strategy),
+      repeated.bots.map((bot) => bot.strategy),
+    );
+    expect(assigned.bots.every((bot) => bot.strategy != null), isTrue);
+    expect(
+      assigned.bots.first
+          .withResources(
+            destination: cities.firstWhere(
+              (city) => city != assigned.bots.first.city,
+            ),
+          )
+          .strategy,
+      assigned.bots.first.strategy,
+    );
+    expect(
+      SetupRules.assignStrategies(
+        game,
+        random: Random(8),
+      ).bots.map((bot) => bot.strategy),
+      assigned.bots.map((bot) => bot.strategy),
+    );
+  });
+
+  test(
+    'each bot independently receives one of two equally weighted profiles',
+    () {
+      final game = SetupRules.draw(
+        humanCount: 1,
+        botColors: [BarberColor.blue, BarberColor.green],
+        random: Random(5),
+      );
+      final source = SequenceRandom([0, 1]);
+      final assigned = SetupRules.assignStrategies(game, random: source);
+      expect(assigned.bots.map((bot) => bot.strategy), [
+        BotStrategy.standard,
+        BotStrategy.deliverer,
+      ]);
+      expect(source.index, 2);
+      expect(
+        identical(
+          SetupRules.assignStrategies(assigned, random: source),
+          assigned,
+        ),
+        isTrue,
+      );
+      expect(source.index, 2);
+    },
+  );
 }

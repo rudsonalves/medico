@@ -1,5 +1,45 @@
 # Changelog
 
+## 2026/12/28 - app/setup-07
+
+Setup confirmation now assigns each bot an internal strategy and saves it with the active game. Each bot has an equal chance of receiving the Standard or Deliverer profile, with no additional player input. The change updates the setup state, snapshot format, and tests, and documents the remaining work for opening the first round and executing bot actions.
+
+1. **`lib/domain/setup/setup_state.dart`**
+
+   * Added the `BotStrategy` enum and an internal strategy field on `BotSetup`.
+   * Added reproducible, equally weighted draws for bots that do not yet have a strategy. Existing assignments are preserved when assignment runs again or when the initial delivery card or recipe book data is edited.
+
+2. **`lib/ui/pages/setup/viewmodel/setup_viewmodel.dart`**
+
+   * Assigns strategies after validating the starting resources and before saving the confirmed game. Keeps the assigned state in the view model so a save retry reuses the original draws.
+
+3. **`lib/data/services/game/game_snapshot_codec.dart`**
+
+   * Bumped the snapshot format to version 4 and stores each bot’s strategy by name. Encoding requires both a strategy and complete starting resources. Version 4 decoding rejects missing or unknown strategy values.
+   * Retained support for snapshot versions 1–3, assigning Standard to every bot restored from those versions. Complete starting resources remain required when decoding versions 3 and 4.
+
+4. **`test/setup_state_test.dart` and `test/game_persistence_test.dart`**
+
+   * Added controlled draws to verify that each bot receives its own draw, both profiles can be assigned in the same game, seeded results are reproducible, and reassignment consumes no further draws. Verified that editing the initial delivery destination preserves the strategy.
+   * Added coverage for strategy round-trips in bot order, rejection of unknown strategy values, the Standard fallback for older snapshots, and saving assigned strategies through setup confirmation.
+
+5. **`docs/BOT_RULES.md`**
+
+   * Documented the 50/50 assignment at setup confirmation, persistence across reopening, and the Standard fallback for older saves. Identified Standard as the profile that uses the existing destination weights and retained the open question of where the Deliverer should go after its sixth delivery.
+
+6. **`docs/backlogs/`**
+
+   * Added `03-estrategias-no-setup.md` and its completed task checklist to record the scope, acceptance criteria, and verification for strategy assignment.
+   * Replaced `03-acoes-dos-bots.md` with the `04-inicio-da-partida.md` backlog and its task checklist. The new backlog covers opening and resuming the first round, tracking round state and Rod availability, resolving bot movement and actions, and logging decisions and saved transitions.
+   * Removed the original preparation backlog and moved its task record to `closed/01-preparacao-inicial.md`. Moved the game-resumption backlog and its task checklist into `closed/`.
+
+7. **`pubspec.lock`**
+
+   * Updated the locked transitive dependencies `archive` to 4.8.3, `image` to 4.15.1, `petitparser` to 7.4.0, `sqlite3` to 3.9.4, `vector_math` to 2.4.4, and `xml` to 7.4.0, along with their checksums.
+
+### Conclusion
+
+Confirmed games now carry a durable strategy for each bot, and older saves retain their established destination behavior. The saved strategy gives future round logic a consistent starting point.
 ## 2026/12/28 - app/setup-06
 
 Documented the Entregador bot’s destination rules and expanded the planned game state to track Rod availability and withdrawals. Added a backlog that puts strategy assignment and persistence ahead of round-by-round bot actions, alongside organizational cleanup in the setup UI code.

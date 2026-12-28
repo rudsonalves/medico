@@ -2,6 +2,8 @@ import 'dart:math';
 
 enum BarberColor { blue, green, red, yellow }
 
+enum BotStrategy { standard, deliverer }
+
 extension BarberColorLabel on BarberColor {
   String get label => switch (this) {
     BarberColor.blue => 'Azul',
@@ -65,6 +67,7 @@ class BotSetup {
     required this.name,
     required this.color,
     required this.city,
+    this.strategy,
     this.deliveryDestination,
     this.recipeRemedies = const [],
   });
@@ -72,6 +75,7 @@ class BotSetup {
   final String name;
   final BarberColor color;
   final City city;
+  final BotStrategy? strategy;
   final City? deliveryDestination;
   final List<Remedy?> recipeRemedies;
 
@@ -91,6 +95,7 @@ class BotSetup {
         name: name,
         color: color,
         city: city,
+        strategy: strategy,
         deliveryDestination: destination ?? deliveryDestination,
         recipeRemedies: List.unmodifiable(remedies ?? recipeRemedies),
       );
@@ -118,6 +123,28 @@ class InitialGameState {
 }
 
 class SetupRules {
+  static InitialGameState assignStrategies(
+    InitialGameState game, {
+    Random? random,
+  }) {
+    if (game.bots.every((bot) => bot.strategy != null)) return game;
+    final source = random ?? Random();
+    return game.withBots([
+      for (final bot in game.bots)
+        bot.strategy == null
+            ? BotSetup(
+                name: bot.name,
+                color: bot.color,
+                city: bot.city,
+                strategy: BotStrategy
+                    .values[source.nextInt(BotStrategy.values.length)],
+                deliveryDestination: bot.deliveryDestination,
+                recipeRemedies: bot.recipeRemedies,
+              )
+            : bot,
+    ]);
+  }
+
   static int botCount(int humans, {int? choiceForTwo}) => switch (humans) {
     1 => 2,
     2 when choiceForTwo == 1 || choiceForTwo == 2 => choiceForTwo!,

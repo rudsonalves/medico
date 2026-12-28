@@ -146,7 +146,7 @@ class SetupViewModel extends ChangeNotifier {
   }
 
   AsyncResult<InitialGameState> _confirm() async {
-    final game = drawn;
+    var game = drawn;
     if (game == null || game.bots.any((bot) => !bot.resourcesReady)) {
       return const Failure(
         AppError(
@@ -156,6 +156,8 @@ class SetupViewModel extends ChangeNotifier {
         ),
       );
     }
+    game = SetupRules.assignStrategies(game, random: random);
+    drawn = game;
     if (repository != null) {
       final saved = await repository!.save(game);
       if (saved.isFailure) return Failure(saved.error!);

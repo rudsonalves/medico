@@ -47,13 +47,16 @@ void main() {
     botColors: const [BarberColor.blue, BarberColor.green],
     random: Random(7),
   );
-  final initial = drawn.withBots([
-    for (final bot in drawn.bots)
-      bot.withResources(
-        destination: cities.firstWhere((city) => city != bot.city),
-        remedies: [Remedy.herbs, Remedy.leeches],
-      ),
-  ]);
+  final initial = SetupRules.assignStrategies(
+    drawn.withBots([
+      for (final bot in drawn.bots)
+        bot.withResources(
+          destination: cities.firstWhere((city) => city != bot.city),
+          remedies: [Remedy.herbs, Remedy.leeches],
+        ),
+    ]),
+    random: Random(11),
+  );
 
   test(
     'snapshot restores stable identifiers and rejects unsupported version',
@@ -78,7 +81,14 @@ void main() {
         restored.bots.first.recipeRemedies,
         initial.bots.first.recipeRemedies,
       );
+      expect(
+        restored.bots.map((bot) => bot.strategy),
+        initial.bots.map((bot) => bot.strategy),
+      );
       expect(() => codec.decode('{"version":3}'), throwsFormatException);
+      final invalid = jsonDecode(codec.encode(initial)) as Map<String, dynamic>;
+      (invalid['bots'] as List).first['strategy'] = 'unknown';
+      expect(() => codec.decode(jsonEncode(invalid)), throwsFormatException);
     },
   );
 
@@ -98,7 +108,29 @@ void main() {
       initial.bots.map((bot) => bot.city),
     );
     expect(restored.bots.every((bot) => !bot.resourcesReady), isTrue);
+    expect(
+      restored.bots.every((bot) => bot.strategy == BotStrategy.standard),
+      isTrue,
+    );
     expect(() => codec.encode(restored), throwsFormatException);
+  });
+
+  test('version 3 games receive the existing standard strategy', () {
+    final codec = GameSnapshotCodec();
+    final previous = jsonDecode(codec.encode(initial)) as Map<String, dynamic>;
+    previous['version'] = 3;
+    for (final bot in previous['bots'] as List) {
+      (bot as Map).remove('strategy');
+    }
+    final restored = codec.decode(jsonEncode(previous));
+    expect(
+      restored.bots.every((bot) => bot.strategy == BotStrategy.standard),
+      isTrue,
+    );
+    expect(
+      codec.decode(codec.encode(restored)).bots.first.strategy,
+      BotStrategy.standard,
+    );
   });
 
   test(
@@ -124,6 +156,10 @@ void main() {
       await model.confirmCommand.execute();
       expect(model.confirmCommand.isSuccess, isTrue);
       expect(repository.game!.bots.every((bot) => bot.resourcesReady), isTrue);
+      expect(
+        repository.game!.bots.every((bot) => bot.strategy != null),
+        isTrue,
+      );
       model.dispose();
     },
   );

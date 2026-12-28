@@ -3,11 +3,11 @@ import 'dart:convert';
 import '../../../domain/setup/setup_state.dart';
 
 class GameSnapshotCodec {
-  static const version = 3;
+  static const version = 4;
 
   String encode(InitialGameState game) {
-    if (game.bots.any((bot) => !bot.resourcesReady)) {
-      throw const FormatException('Carta ou livro inicial incompleto.');
+    if (game.bots.any((bot) => !bot.resourcesReady || bot.strategy == null)) {
+      throw const FormatException('Preparação inicial incompleta.');
     }
     return jsonEncode({
       'version': version,
@@ -18,6 +18,7 @@ class GameSnapshotCodec {
             'name': bot.name,
             'color': bot.color.name,
             'city': bot.city.number,
+            'strategy': bot.strategy!.name,
             'deliveryDestination': bot.deliveryDestination?.number,
             'recipeRemedies': [
               for (final remedy in bot.recipeRemedies) remedy?.name,
@@ -34,6 +35,7 @@ class GameSnapshotCodec {
     if (data is! Map<String, dynamic> ||
         (data['version'] != 1 &&
             data['version'] != 2 &&
+            data['version'] != 3 &&
             data['version'] != version)) {
       throw const FormatException('Versão da partida não suportada.');
     }
@@ -63,6 +65,12 @@ class GameSnapshotCodec {
       }
       final color = BarberColor.values.where((c) => c.name == raw['color']);
       if (color.length != 1) throw const FormatException('Cor inválida.');
+      final strategy = data['version'] == version
+          ? BotStrategy.values.where((s) => s.name == raw['strategy'])
+          : [BotStrategy.standard];
+      if (strategy.length != 1) {
+        throw const FormatException('Estratégia inválida.');
+      }
       final destination = raw['deliveryDestination'] == null
           ? null
           : city(raw['deliveryDestination']);
@@ -84,7 +92,7 @@ class GameSnapshotCodec {
       }
       if (remedies.length > 2 ||
           destination == city(raw['city']) ||
-          (data['version'] == version &&
+          (data['version'] >= 3 &&
               (destination == null ||
                   remedies.length != 2 ||
                   remedies.contains(null)))) {
@@ -95,6 +103,7 @@ class GameSnapshotCodec {
           name: raw['name'] as String,
           color: color.single,
           city: city(raw['city']),
+          strategy: strategy.single,
           deliveryDestination: destination,
           recipeRemedies: List.unmodifiable(remedies),
         ),

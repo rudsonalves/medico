@@ -14,7 +14,9 @@ Este documento registra as decisões iniciais para os bots de Medico. As probabi
 
 ## Destino e movimento
 
-Como regra inicial, para cada escolha de destino do bot sem estratégia definida, usar estes pesos:
+Na confirmação do setup, cada bot recebe por sorteio uma estratégia interna, sem escolha ou declaração do jogador. Os perfis iniciais são **Padrão** e **Entregador**, com chances iguais (50% cada). A estratégia é registrada na partida e não é sorteada novamente ao reabri-la. Partidas salvas antes desse atributo recebem o perfil Padrão, que reproduz a regra de destino já existente.
+
+Para cada escolha de destino do bot Padrão, usar estes pesos:
 
 | Destino | Peso |
 | --- | ---: |
@@ -36,7 +38,7 @@ O contador de desvios não é reduzido quando o bot segue a carta. Pelas probabi
 
 Depois de concluída a **sexta rodada**, se o Entregador ainda não tiver entregue seis cartas, consultar o registro de disponibilidade da Rod de cartas. Se nenhuma peça estiver disponível, abandonar esse objetivo e passar a sortear destinos válidos nas rodadas restantes. Não é necessário perguntar novamente ao jogador sobre a disponibilidade. O comportamento após completar seis entregas ainda será definido.
 
-As outras estratégias e a probabilidade de adoção de cada estratégia ainda serão definidas. A escolha de destino não deve exigir que o jogador examine ferramentas, bancas ou outras oportunidades nas cidades: o aplicativo usa apenas dados já registrados e sorteios.
+A escolha de destino não deve exigir que o jogador examine ferramentas, bancas ou outras oportunidades nas cidades: o aplicativo usa apenas dados já registrados e sorteios. Outros perfis podem ser definidos futuramente.
 
 O caminho físico entre a cidade atual e o destino não é relevante para as decisões do bot. Ele obtém diretamente da reserva os remédios necessários às ações que executar, sem manter um inventário de remédios no aplicativo. Os remédios retirados são colocados nos espaços indicados dos livros ou da banca.
 
@@ -135,5 +137,5 @@ O peso de Buy Instruments depende das condições descritas. Ainda é preciso de
 - Definir o comportamento de Buy Instruments quando só existirem tipos já possuídos pelo bot e como escolher entre vários instrumentos de tipos novos.
 - Definir como o Medicus executará a ação principal adicional no aplicativo ao vencer uma disputa, já que o manual atribui esse benefício ao vencedor.
 - Definir a confirmação na interface após o pedido de uma Rod pelo bot, inclusive quando não houver nenhuma peça disponível, e a forma simples de registrar Rods retiradas pelos humanos.
-- Definir as demais estratégias, suas probabilidades de adoção e o destino do Entregador após completar seis entregas.
+- Definir o destino do Entregador após completar seis entregas.
 - Avaliar futuramente a contagem final dos pontos da partida no aplicativo; a ideia ainda não faz parte das regras dos bots.
