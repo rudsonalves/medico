@@ -1,6 +1,6 @@
 import '../../../core/foundation/result.dart';
 
-import '../../../domain/game/active_game_repository.dart';
+import '../../../domain/repositories/game/active_game_repository.dart';
 import '../../../domain/setup/setup_state.dart';
 import '../../services/game/game_snapshot_codec.dart';
 import '../../services/game/sqlite_active_game_service.dart';

@@ -3,7 +3,7 @@ import 'package:auto_injector/auto_injector.dart';
 import '../../data/repositories/game/sqlite_active_game_repository.dart';
 import '../../data/services/game/game_snapshot_codec.dart';
 import '../../data/services/game/sqlite_active_game_service.dart';
-import '../../domain/game/active_game_repository.dart';
+import '../../domain/repositories/game/active_game_repository.dart';
 import '../../ui/pages/game/viewmodel/game_viewmodel.dart';
 import '../../ui/pages/setup/viewmodel/setup_viewmodel.dart';
 import '../../ui/pages/splash/viewmodel/splash_viewmodel.dart';

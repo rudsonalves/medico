@@ -21,7 +21,6 @@ class BotSection extends StatelessWidget {
   final int? secondInstrument;
   final Map<int, int> bookPrestige;
   final bool marketCompleted;
-  final bool marketUnavailable;
   final bool letterUnavailable;
   final bool bookUnavailable;
   final VoidCallback onPlan;
@@ -35,7 +34,6 @@ class BotSection extends StatelessWidget {
   final ValueChanged<int?> onSecondInstrument;
   final void Function(int bookIndex, int? value) onBookPrestige;
   final ValueChanged<bool?> onMarketCompleted;
-  final ValueChanged<bool?> onMarketUnavailable;
   final ValueChanged<bool?> onLetterUnavailable;
   final ValueChanged<bool?> onBookUnavailable;
 
@@ -54,7 +52,6 @@ class BotSection extends StatelessWidget {
     required this.secondInstrument,
     required this.bookPrestige,
     required this.marketCompleted,
-    required this.marketUnavailable,
     required this.letterUnavailable,
     required this.bookUnavailable,
     required this.onPlan,
@@ -68,7 +65,6 @@ class BotSection extends StatelessWidget {
     required this.onSecondInstrument,
     required this.onBookPrestige,
     required this.onMarketCompleted,
-    required this.onMarketUnavailable,
     required this.onLetterUnavailable,
     required this.onBookUnavailable,
   });
@@ -90,7 +86,8 @@ class BotSection extends StatelessWidget {
         ],
       );
     }
-    final sell = !plan.extra && !needsNewLetter && !needsNewBook;
+    final sell =
+        !plan.extra && !needsNewLetter && (!needsNewBook || bookUnavailable);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -104,16 +101,23 @@ class BotSection extends StatelessWidget {
           Text(
             'Carta: ${plan.followedLetter ? 'seguida' : 'não seguida'} · Chance ${plan.followNumerator}/${plan.followDenominator}.',
           ),
+          Text(
+            'Se o bot não tiver remédio para venda, pegue o remédio do primeiro espaço livre da banca da cidade ${plan.destination.number} e guarde-o na reserva física.',
+          ),
+          if (plan.prepareSaleRemedy)
+            Text(
+              'Sorteio de 70%: se houver espaço na reserva física do bot, pegue mais um remédio para o próximo espaço livre da banca da cidade ${plan.destination.number}.',
+            ),
           for (final (bookIndex, slot) in plan.bookSlots)
             Text(
-              'Coloque ${bot.books[bookIndex].remedies[slot].label} no espaço ${slot + 1} do livro ${bookIndex + 1}.',
+              'Pela regra de 33,3%, pegue ${bot.books[bookIndex].remedies[slot].label} e coloque diretamente no espaço ${slot + 1} do livro ${bookIndex + 1}.',
             ),
         ],
         if (needsNewLetter) ...[
           const Text('Entregue a carta e pegue uma nova carta da cidade.'),
           if (!letterUnavailable)
             CityChoice(
-              label: 'Destino da nova carta',
+              label: 'Cidade impressa na nova carta',
               value: newLetter,
               onChanged: onNewLetter,
               excluded: plan.destination,
@@ -129,14 +133,14 @@ class BotSection extends StatelessWidget {
           const Text('Pegue o livro do topo e registre seus dois remédios.'),
           if (!bookUnavailable)
             RemedyChoice(
-              label: 'Primeiro remédio',
+              label: 'Símbolo do primeiro espaço do livro novo',
               value: firstRemedy,
               onChanged: onFirstRemedy,
               enabled: !saving,
             ),
           if (!bookUnavailable)
             RemedyChoice(
-              label: 'Segundo remédio',
+              label: 'Símbolo do segundo espaço do livro novo',
               value: secondRemedy,
               onChanged: onSecondRemedy,
               enabled: !saving,
@@ -150,21 +154,18 @@ class BotSection extends StatelessWidget {
         if (plan.bookSlots.isNotEmpty)
           TextButton(
             onPressed: saving ? null : onSkipBookFill,
-            child: const Text('Remédio indisponível na reserva'),
+            child: const Text('Remédio do livro indisponível na reserva geral'),
           ),
         if (sell) ...[
-          if (!marketUnavailable)
-            const Text('Venda um remédio em um espaço da banca desta cidade.'),
-          if (!marketUnavailable)
-            CheckboxListTile(
-              value: marketCompleted,
-              onChanged: saving ? null : onMarketCompleted,
-              title: const Text('A banca foi completada'),
-            ),
+          const Text(
+            'Venda um ou mais remédios da reserva física do bot nos espaços livres da banca desta cidade.',
+          ),
           CheckboxListTile(
-            value: marketUnavailable,
-            onChanged: saving ? null : onMarketUnavailable,
-            title: const Text('Não há espaço livre na banca'),
+            value: marketCompleted,
+            onChanged: saving ? null : onMarketCompleted,
+            title: const Text(
+              'Completou as vendas? Recolha o token da barraca.',
+            ),
           ),
         ],
         for (final bookIndex in completedBookIndices)

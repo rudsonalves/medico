@@ -42,7 +42,9 @@ Depois de concluída a **sexta rodada**, se o Entregador ainda não tiver entreg
 
 A escolha de destino não deve exigir que o jogador examine ferramentas, bancas ou outras oportunidades nas cidades: o aplicativo usa apenas dados já registrados e sorteios. Outros perfis podem ser definidos futuramente.
 
-O caminho físico entre a cidade atual e o destino não é relevante para as decisões do bot. Ele obtém diretamente da reserva os remédios necessários às ações que executar, sem manter um inventário de remédios no aplicativo. Os remédios retirados são colocados nos espaços indicados dos livros ou da banca.
+O caminho físico entre a cidade atual e o destino não é relevante para as decisões do bot. Cada bot tem dois espaços físicos de reserva para remédios destinados à venda, mantidos durante toda a partida. O aplicativo não conta esses espaços nem registra os tipos dos remédios. Os remédios dos livros vêm da reserva geral e entram diretamente nos espaços indicados dos livros.
+
+Durante o movimento, o bot executa nesta ordem: se não tiver remédio para venda na reserva física, pega o remédio do primeiro espaço livre da banca da cidade de destino e o guarda; tenta pegar e colocar remédios diretamente nos livros pela regra progressiva de 33,3%; e tem 70% de chance de pegar mais um remédio para o próximo espaço livre da banca de destino, somente se houver espaço em sua reserva física. O aplicativo salva o sorteio antes de exibir a instrução. O jogador executa as condições físicas sem informar ao aplicativo quantos remédios foram coletados.
 
 ## Prestígio e pontuação
 
@@ -101,7 +103,7 @@ Os limiares acima vêm da seção **Rods of Asclepius** do manual, página 12. A
 
 | Ação | Regra inicial |
 | --- | --- |
-| **Sell Remedies** | O bot sempre vende um remédio, retirado diretamente da reserva e colocado em um espaço solicitado pela banca. Se preencher todos os espaços, recolhe o Market Stall e aumenta seu total de bancas obtidas. O bot não recebe nem controla dinheiro pela venda. |
+| **Sell Remedies** | Quando esta for a ação secundária disponível pela prioridade abaixo, o bot vende um ou mais remédios de sua reserva física conforme os espaços livres da banca. Se completar as vendas da banca, recolhe o token Market Stall e o aplicativo aumenta seu total de bancas obtidas. O bot não recebe nem controla dinheiro pela venda. |
 | **Buy a Recipe Book** | O bot mantém até dois livros abertos. Começa com um e, quando houver um espaço livre, compra um novo livro disponível. |
 | **Meet the Medicus** | O bot nunca realiza esta ação. |
 | **Deliver a Letter** | O bot entrega a carta somente quando a carta em sua posse corresponde à cidade visitada. |
@@ -109,7 +111,7 @@ Os limiares acima vêm da seção **Rods of Asclepius** do manual, página 12. A
 ### Progresso dos livros de receitas durante o movimento
 
 - O bot começa com **um livro aberto** e pode manter **até dois livros abertos** ao mesmo tempo. Se houver uma vaga, pega o livro do topo da oferta pela ação secundária **Buy a Recipe Book**.
-- A chance inicial de colocar um remédio em um livro durante o movimento é **33,3%**.
+- A chance inicial de pegar da reserva geral e colocar um remédio diretamente em um livro durante o movimento é **33,3%**.
 - Se em uma jogada nenhum remédio for colocado, a chance para a jogada seguinte aumenta em mais **33,3 pontos percentuais**. Esse aumento se acumula até haver uma colocação.
 - Ao atingir **99,9%**, o bot coloca **até dois remédios** nos livros nesta rodada, respeitando espaços e símbolos disponíveis. Se houver apenas um espaço livre compatível, preenche somente esse espaço. Após uma colocação, a chance volta ao valor inicial.
 - Ao completar os dois espaços de um livro, o bot recebe imediatamente o prestígio indicado, move o livro para o conjunto de concluídos e, havendo vaga, pega um novo livro do topo. O total de livros concluídos é usado para a Rod correspondente.
@@ -119,8 +121,8 @@ Ao registrar um livro novo, pedir ao usuário os remédios indicados em seus doi
 
 Quando houver espaço para um segundo livro, o bot pega o livro do topo. Durante o movimento, preenche primeiro o espaço ainda vazio do primeiro livro aberto; depois, os do segundo. O jogador informa os símbolos do livro novo e o prestígio de cada livro concluído, sem escolher a ação do bot. Se não houver o remédio exigido na reserva, registra a indisponibilidade e não preenche espaços nessa jogada. Se não houver nova carta ou livro disponível, registra a ausência e continua sem o componente.
 
-Na escolha das ações secundárias da cidade visitada, a prioridade é: entregar a carta correspondente; pegar um livro quando houver menos de dois abertos; caso contrário, vender um remédio na banca. A entrega e a reposição imediata de um livro concluído podem ocorrer na mesma jogada.
-Se não houver espaço livre na banca, o jogador registra a indisponibilidade e a venda não altera o estado do bot.
+Na escolha das ações secundárias da cidade visitada, a prioridade é: entregar a carta correspondente; pegar um livro quando houver menos de dois abertos e um livro disponível; caso contrário, vender remédios da reserva física na banca. A entrega e a reposição imediata de um livro concluído podem ocorrer na mesma jogada. O bot nunca executa Meet the Medicus.
+O aplicativo não solicita a escolha do remédio, do destino ou da ação do bot e não acompanha os espaços da reserva ou da banca. Após vender, o jogador confirma apenas se a banca foi completada; nesse caso recolhe o token e o aplicativo registra mais uma barraca para verificar as Rods.
 
 ## Ações principais
 

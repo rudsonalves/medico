@@ -9,7 +9,7 @@ Esta estrutura evolui conforme as responsabilidades do bot forem definidas.
 - `Command`, `Result`, `Success`, `Failure` e `AppError` pertencem a `lib/core/foundation`, dentro deste projeto. Falhas esperadas retornam `Failure`; páginas observam o estado do comando.
 - A navegação usa `go_router` em `app/routing/router.dart`, com nomes e caminhos em `app/routing/routes.dart`. `app/medico_app.dart` instala o roteador; ViewModels não recebem `BuildContext`.
 - Regras de jogo continuam independentes de widgets e de navegação. Novas camadas são criadas apenas quando houver uma responsabilidade concreta.
-- A partida ativa é salva em SQLite por `data/repositories/game` e `data/services/game`, atrás do contrato em `domain/game`. A confirmação só é concluída depois de salvar; na abertura, a etapa restaurada é exibida sem novo sorteio. As cidades humanas são escolhidas no tabuleiro físico e não entram no estado digital.
+- A partida ativa é salva em SQLite por `data/repositories/game` e `data/services/game`, atrás do contrato em `domain/repositories/game`. A confirmação só é concluída depois de salvar; na abertura, a etapa restaurada é exibida sem novo sorteio. As cidades humanas são escolhidas no tabuleiro físico e não entram no estado digital.
 
 ## Visão geral
 
@@ -42,7 +42,9 @@ lib/
     services/game/          # SQLite e serialização do snapshot
   domain/
     game/
+    repositories/game/
       active_game_repository.dart
+      active_game_load.dart
     setup/
       setup_state.dart       # modelos e regras da preparação
   ui/

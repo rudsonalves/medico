@@ -2,10 +2,12 @@ import 'package:path/path.dart' as path;
 import 'package:sqflite/sqflite.dart';
 
 class SqliteActiveGameService {
-  SqliteActiveGameService({Future<Database> Function()? openDatabase})
-    : _openDatabase = openDatabase ?? _openDefault;
-
   final Future<Database> Function() _openDatabase;
+
+  SqliteActiveGameService({
+    Future<Database> Function()? openDatabase,
+  }) : _openDatabase = openDatabase ?? _openDefault;
+
   Future<Database>? _database;
 
   static Future<Database> _openDefault() async {

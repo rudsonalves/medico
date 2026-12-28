@@ -1,5 +1,50 @@
 # Changelog
 
+## 2026/12/28 - app/setup-11
+
+Bot turns now guide players through collecting and selling remedies from a physical reserve. The app saves the 70% roll for an additional pickup and records completed market stalls for Rod tracking.
+
+The change also separates game and setup types into dedicated files and moves the active-game repository contract into a feature-specific domain directory.
+
+1. **`lib/domain/game/`**
+
+   * Added a 70% roll for an additional sale remedy during movement. The pending turn stores the roll and its outcome, logs the decision, and carries both fields forward when the main action is replanned or recipe placement is skipped.
+   * Made selling the fallback secondary action when the bot has no matching letter to deliver and cannot take a recipe book because its book slots are full or the player reports that no book is available. The market stall count increases only when the player confirms completion.
+   * Extracted action and destination decisions, action context, the main action enum, bot and recipe progress, turn input and plans, game phases, and Rod types into dedicated files. Existing entry points re-export the extracted types.
+
+2. **`lib/ui/pages/game/`**
+
+   * Added movement instructions for collecting a sale remedy when the bot’s physical reserve is empty and collecting an additional remedy when the saved roll succeeds and the reserve has room. Clarified that recipe remedies go directly into book slots from the general supply.
+   * Updated the sale prompt to allow one or more remedies from the bot’s physical reserve. Removed the market-unavailability field and kept a single checkbox for confirming stall completion and collecting its token.
+   * Clarified that players record the city printed on a replacement letter and the symbols printed in a new recipe book.
+
+3. **`lib/domain/setup/`**
+
+   * Moved barber colors, bot setup and strategy, cities, remedies, initial game state, and setup rules into dedicated files. Converted `setup_state.dart` into a shared export entry point.
+
+4. **`lib/domain/repositories/game/` and repository consumers**
+
+   * Removed the combined repository file from `lib/domain/game/` and placed `ActiveGameRepository` and `ActiveGameLoad` in separate files under `lib/domain/repositories/game/`.
+   * Updated the app container, app entry point, SQLite repository, and game, setup, and splash view models to import the relocated contract.
+
+5. **`lib/data/services/game/`**
+
+   * Added the pickup decision and roll to pending-turn serialization. Older snapshots default to no additional pickup and no recorded roll when those fields are absent.
+   * Bumped the snapshot format to version 6 and retained decoding support for versions 1 through 5. Reformatted the SQLite service constructor while preserving its optional database opener.
+
+6. **`docs/` and domain guidance**
+
+   * Updated the architecture and domain guidance to document the repository layout, dependency injection through `AppContainer`, and the one-class-per-file convention.
+   * Documented each bot’s two-slot physical sale reserve, the movement sequence, the general supply as the source of recipe remedies, and the priority for secondary actions. Specified that players manage physical inventory and stall spaces and report whether a sale completed the stall.
+
+7. **`test/`**
+
+   * Updated deterministic turn fixtures for the additional roll and added coverage for the 699 and 700 boundary values, snapshot round-trip preservation, and market stall counting when a sale completes the stall, including the fallback when no book is available.
+   * Updated dependency injection, persistence, game view model, setup page, and app widget tests to use the relocated repository contract.
+
+### Conclusion
+
+A resumed game can restore the bot’s additional pickup decision while players manage remedy inventory on the physical board. Completed stalls feed Rod tracking, and the domain layout gives game types, setup types, and persistence contracts dedicated locations.
 ## 2026/12/28 - app/setup-10
 
 Refactored the setup and game screens so each independent widget lives in a named file and is imported directly where it is used. Updated the UI guidelines to document this structure and aligned Dart formatting and import conventions across the affected code.

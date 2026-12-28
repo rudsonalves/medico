@@ -8,7 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:medico/data/services/game/game_snapshot_codec.dart';
 import 'package:medico/data/repositories/game/sqlite_active_game_repository.dart';
 import 'package:medico/data/services/game/sqlite_active_game_service.dart';
-import 'package:medico/domain/game/active_game_repository.dart';
+import 'package:medico/domain/repositories/game/active_game_repository.dart';
 import 'package:medico/domain/game/game_progress.dart';
 import 'package:medico/domain/setup/setup_state.dart';
 import 'package:medico/ui/pages/setup/viewmodel/setup_viewmodel.dart';

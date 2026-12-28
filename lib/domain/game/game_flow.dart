@@ -3,31 +3,10 @@ import 'dart:math';
 import '../setup/setup_state.dart';
 import 'bot_action_rules.dart';
 import 'bot_destination_rules.dart';
+import 'bot_turn_input.dart';
 import 'game_progress.dart';
 
-class BotTurnInput {
-  const BotTurnInput({
-    this.newLetter,
-    this.letterUnavailable = false,
-    this.newBook,
-    this.bookUnavailable = false,
-    this.instrument,
-    this.secondInstrument,
-    this.bookPrestige = const {},
-    this.marketCompleted = false,
-    this.marketUnavailable = false,
-  });
-
-  final City? newLetter;
-  final bool letterUnavailable;
-  final List<Remedy>? newBook;
-  final bool bookUnavailable;
-  final int? instrument;
-  final int? secondInstrument;
-  final Map<int, int> bookPrestige;
-  final bool marketCompleted;
-  final bool marketUnavailable;
-}
+export 'bot_turn_input.dart';
 
 class GameFlow {
   static String _actionName(BotMainAction action) => switch (action) {
@@ -136,6 +115,8 @@ class GameFlow {
         if (bookSlots.length == maxSlots) break;
       }
     }
+    final salePickupRoll = random.nextInt(1000);
+    final prepareSaleRemedy = salePickupRoll < 700;
     final action = BotActionRules.choose(
       context: actionContext(
         bot,
@@ -156,6 +137,8 @@ class GameFlow {
       followNumerator: destination.followNumerator,
       followDenominator: destination.followDenominator,
       bookSlots: bookSlots,
+      prepareSaleRemedy: prepareSaleRemedy,
+      salePickupRoll: salePickupRoll,
       mainAction: action.action,
       actionWeights: action.weights,
       actionRoll: action.roll,
@@ -169,6 +152,7 @@ class GameFlow {
             'carta ${bot.letterDestination?.number ?? '-'}, '
             'desvios ${bot.deviations}, chance ${plan.followNumerator}/${plan.followDenominator}, '
             'destino ${plan.destination.number}, remédios no livro ${plan.bookSlots.length}, '
+            'coleta adicional para venda ${prepareSaleRemedy ? 'sim' : 'não'}, sorteio de 70% $salePickupRoll, '
             'pesos ${plan.actionWeights.map((key, value) => MapEntry(_actionName(key), value))}, '
             'sorteio ${plan.actionRoll}, ação ${_actionName(plan.mainAction)}. Decisão salva.',
       ],
@@ -292,6 +276,8 @@ class GameFlow {
       followNumerator: plan.followNumerator,
       followDenominator: plan.followDenominator,
       bookSlots: plan.bookSlots,
+      prepareSaleRemedy: plan.prepareSaleRemedy,
+      salePickupRoll: plan.salePickupRoll,
       mainAction: action.action,
       actionWeights: action.weights,
       actionRoll: action.roll,
@@ -325,6 +311,8 @@ class GameFlow {
         followNumerator: plan.followNumerator,
         followDenominator: plan.followDenominator,
         bookSlots: const [],
+        prepareSaleRemedy: plan.prepareSaleRemedy,
+        salePickupRoll: plan.salePickupRoll,
         mainAction: plan.mainAction,
         actionWeights: plan.actionWeights,
         actionRoll: plan.actionRoll,
@@ -429,8 +417,7 @@ class GameFlow {
     final sold =
         !plan.extra &&
         !delivered &&
-        !needsNewBook(state) &&
-        !input.marketUnavailable;
+        (!needsNewBook(state) || input.bookUnavailable);
     if (input.marketCompleted && !sold) {
       throw ArgumentError('Não há venda para completar a banca.');
     }

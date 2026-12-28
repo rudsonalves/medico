@@ -1,5 +1,5 @@
 import '/core/foundation/command.dart';
-import '/domain/game/active_game_repository.dart';
+import '/domain/repositories/game/active_game_repository.dart';
 
 enum SplashDestination { setup, game }
 

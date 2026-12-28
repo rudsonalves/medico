@@ -41,7 +41,11 @@ void main() {
     expect(progress.phase, GamePhase.medicus);
     expect(progress.bots.single.prestige, 1);
     progress = GameFlow.finishMedicus(progress);
-    progress = GameFlow.planBot(game, progress, SequenceRandom([0, 500, 99]));
+    progress = GameFlow.planBot(
+      game,
+      progress,
+      SequenceRandom([0, 500, 999, 99]),
+    );
     final plan = progress.pendingTurn!;
     expect(plan.destination, const City(2));
     expect(plan.bookSlots, isEmpty);
@@ -89,6 +93,68 @@ void main() {
       GameSnapshotCodec().encode(game.withProgress(progress)),
     );
     expect(saved.progress!.rods[RodKind.letters]!.gold, isFalse);
+  });
+
+  test('movement saves the 70 percent sale preparation without inventory', () {
+    final start = GameFlow.finishMedicus(GameProgress.start(game));
+    final selected = GameFlow.planBot(
+      game,
+      start,
+      SequenceRandom([0, 500, 699, 99]),
+    );
+    expect(selected.pendingTurn!.prepareSaleRemedy, isTrue);
+    expect(selected.pendingTurn!.salePickupRoll, 699);
+    final restored = GameSnapshotCodec().decode(
+      GameSnapshotCodec().encode(game.withProgress(selected)),
+    );
+    expect(restored.progress!.pendingTurn!.prepareSaleRemedy, isTrue);
+    expect(restored.progress!.pendingTurn!.salePickupRoll, 699);
+    final skipped = GameFlow.planBot(
+      game,
+      start,
+      SequenceRandom([0, 500, 700, 99]),
+    );
+    expect(skipped.pendingTurn!.prepareSaleRemedy, isFalse);
+  });
+
+  test('market stall is counted only when the sale completes it', () {
+    final start = GameFlow.finishMedicus(GameProgress.start(game));
+    final state = start.copyWith(
+      bots: [
+        start.bots.single.copyWith(
+          books: [
+            ...start.bots.single.books,
+            const RecipeProgress(remedies: [Remedy.herbs, Remedy.leeches]),
+          ],
+        ),
+      ],
+      pendingTurn: const BotTurnPlan(
+        destination: City(4),
+        followedLetter: false,
+        deviated: false,
+        followNumerator: 6,
+        followDenominator: 9,
+        bookSlots: [],
+        mainAction: BotMainAction.takeMoney,
+        actionWeights: {BotMainAction.takeMoney: 10},
+        actionRoll: 0,
+      ),
+    );
+    final incomplete = GameFlow.completeBot(game, state, const BotTurnInput());
+    final completed = GameFlow.completeBot(
+      game,
+      state,
+      const BotTurnInput(marketCompleted: true),
+    );
+    expect(incomplete.bots.single.marketStalls, 0);
+    expect(completed.bots.single.marketStalls, 1);
+    final withoutBook = state.copyWith(bots: [start.bots.single]);
+    final fallbackSale = GameFlow.completeBot(
+      game,
+      withoutBook,
+      const BotTurnInput(bookUnavailable: true, marketCompleted: true),
+    );
+    expect(fallbackSale.bots.single.marketStalls, 1);
   });
 
   test(

@@ -3,7 +3,7 @@ import 'package:medico/app/dependencies/app_container.dart';
 import 'package:medico/core/foundation/result.dart';
 import 'package:medico/data/services/game/game_snapshot_codec.dart';
 import 'package:medico/data/services/game/sqlite_active_game_service.dart';
-import 'package:medico/domain/game/active_game_repository.dart';
+import 'package:medico/domain/repositories/game/active_game_repository.dart';
 import 'package:medico/domain/setup/setup_state.dart';
 import 'package:medico/ui/pages/game/viewmodel/game_viewmodel.dart';
 import 'package:medico/ui/pages/setup/viewmodel/setup_viewmodel.dart';

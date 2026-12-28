@@ -67,6 +67,8 @@ class GameProgressCodec {
               for (final action in value.pendingTurn!.rejectedActions)
                 action.name,
             ],
+            'prepareSaleRemedy': value.pendingTurn!.prepareSaleRemedy,
+            'salePickupRoll': value.pendingTurn!.salePickupRoll,
           },
   };
 
@@ -158,6 +160,8 @@ class GameProgressCodec {
             for (final name in turn['rejectedActions'] as List? ?? const [])
               named(BotMainAction.values, name),
           ],
+          prepareSaleRemedy: turn['prepareSaleRemedy'] as bool? ?? false,
+          salePickupRoll: turn['salePickupRoll'] as int?,
         );
       }
       final result = GameProgress(

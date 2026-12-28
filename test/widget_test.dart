@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:medico/app/medico_app.dart';
-import 'package:medico/domain/game/active_game_repository.dart';
+import 'package:medico/domain/repositories/game/active_game_repository.dart';
 import 'package:medico/domain/setup/setup_state.dart';
 import 'package:medico/domain/game/game_progress.dart';
 import 'package:medico/core/foundation/result.dart';

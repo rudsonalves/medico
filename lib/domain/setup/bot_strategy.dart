@@ -1,0 +1,1 @@
+enum BotStrategy { standard, deliverer }

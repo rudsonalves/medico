@@ -3,7 +3,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 
 import '/core/foundation/command.dart';
-import '/domain/game/active_game_repository.dart';
+import '/domain/repositories/game/active_game_repository.dart';
 import '/domain/game/game_flow.dart';
 import '/domain/game/game_progress.dart';
 import '/domain/setup/setup_state.dart';

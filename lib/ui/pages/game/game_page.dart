@@ -34,7 +34,6 @@ class _GamePageState extends State<GamePage> {
   int? _secondInstrument;
   final Map<int, int> _bookPrestige = {};
   bool _marketCompleted = false;
-  bool _marketUnavailable = false;
   bool _letterUnavailable = false;
   bool _bookUnavailable = false;
   RodKind? _humanRod;
@@ -84,7 +83,6 @@ class _GamePageState extends State<GamePage> {
     _secondInstrument = null;
     _bookPrestige.clear();
     _marketCompleted = false;
-    _marketUnavailable = false;
     _letterUnavailable = false;
     _bookUnavailable = false;
   }
@@ -108,7 +106,6 @@ class _GamePageState extends State<GamePage> {
           secondInstrument: _secondInstrument,
           bookPrestige: Map.unmodifiable(_bookPrestige),
           marketCompleted: _marketCompleted,
-          marketUnavailable: _marketUnavailable,
         ),
       ),
     );
@@ -203,7 +200,6 @@ class _GamePageState extends State<GamePage> {
                           secondInstrument: _secondInstrument,
                           bookPrestige: _bookPrestige,
                           marketCompleted: _marketCompleted,
-                          marketUnavailable: _marketUnavailable,
                           letterUnavailable: _letterUnavailable,
                           bookUnavailable: _bookUnavailable,
                           onPlan: () =>
@@ -234,10 +230,6 @@ class _GamePageState extends State<GamePage> {
                           }),
                           onMarketCompleted: (value) =>
                               _change(() => _marketCompleted = value ?? false),
-                          onMarketUnavailable: (value) => _change(() {
-                            _marketUnavailable = value ?? false;
-                            if (_marketUnavailable) _marketCompleted = false;
-                          }),
                           onLetterUnavailable: (value) => _change(
                             () => _letterUnavailable = value ?? false,
                           ),

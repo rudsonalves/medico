@@ -1,34 +1,12 @@
 import 'dart:math';
 
-enum BotMainAction { buyInstruments, trainApprentice, takeFavorCard, takeMoney }
+import 'bot_action_context.dart';
+import 'bot_action_decision.dart';
+import 'bot_main_action.dart';
 
-class BotActionContext {
-  const BotActionContext({
-    required this.newInstrumentTypesAvailable,
-    required this.otherFigurePresent,
-    required this.canTrainApprentice,
-    required this.nextApprenticeCost,
-    required this.favorCardAvailable,
-  });
-
-  final int newInstrumentTypesAvailable;
-  final bool otherFigurePresent;
-  final bool canTrainApprentice;
-  final int nextApprenticeCost;
-  final bool favorCardAvailable;
-}
-
-class BotActionDecision {
-  const BotActionDecision({
-    required this.action,
-    required this.weights,
-    required this.roll,
-  });
-
-  final BotMainAction action;
-  final Map<BotMainAction, int> weights;
-  final int roll;
-}
+export 'bot_action_context.dart';
+export 'bot_action_decision.dart';
+export 'bot_main_action.dart';
 
 class BotActionRules {
   static BotActionDecision choose({
