@@ -1,5 +1,45 @@
 # Changelog
 
+## 2026/12/28 - app/setup-09
+
+Centralized dependency injection and routing for the splash, setup, and game flows. The application supplies ViewModel factories through named routes, and each page owns the lifecycle of its ViewModel. Setup and gameplay now require an active-game repository for persistence.
+
+1. **`lib/app/dependencies/` and `lib/app/medico_app.dart`**
+
+   * Added `AppContainer` to register the SQLite service, snapshot codec, and active-game repository as singletons, and the splash, setup, and game ViewModels as factories.
+   * Preserved support for supplying a replacement repository through `MedicoApp`. The app initializes the container, installs the router, and disposes both with the app widget.
+
+2. **`lib/app/routing/`**
+
+   * Moved `GoRouter` configuration out of `MedicoApp` and centralized the splash, setup, and game route names and paths in `AppRoute`.
+   * Kept splash as the initial route and supplied each page with its ViewModel factory from the container.
+
+3. **`lib/data/repositories/game/sqlite_active_game_repository.dart`**
+
+   * Made the SQLite service and snapshot codec required constructor dependencies. The repository uses them to load, save, and clear the active game.
+
+4. **`lib/ui/pages/`**
+
+   * Updated `SetupPage` and `GamePage` to create their ViewModels through injected factories. Switched splash destination selection, setup completion, and game restart and recovery navigation to named routes.
+   * Made `SetupViewModel` and `GameViewModel` use a required `ActiveGameRepository`. Setup saves before publishing a confirmed or started game, and gameplay saves before updating the displayed state. Repository failures propagate through the corresponding commands.
+
+5. **`pubspec.yaml` and `pubspec.lock`**
+
+   * Added `auto_injector` as a direct dependency, resolved to `2.2.0`, and recorded the transitive dependencies `fixnum` and `uuid`.
+
+6. **`docs/ARCHITECTURE.md` and `lib/**/AGENT.md`**
+
+   * Updated the architecture overview and guidance for app composition, data, UI, and individual pages to reflect constructor injection, named routes, and page-owned ViewModel lifecycles.
+   * Added dedicated guidance for dependency registration, repository substitution in tests, and routing responsibilities.
+
+7. **`test/`**
+
+   * Added container coverage that verifies shared service and codec instances, repository substitution across all three ViewModels, and distinct instances from repeated setup ViewModel requests.
+   * Updated persistence and widget tests to supply the required codec and construct ViewModels through page factories, retaining in-memory repositories and seeded randomness where used.
+
+### Conclusion
+
+The splash, setup, and game flows now share a single point of composition for navigation and persistence. Setup and gameplay publish new game progress only after the repository saves it successfully.
 ## 2026/12/28 - app/setup-08
 
 Medico now starts the first round when setup is confirmed and resumes the saved phase when the app reopens. The new game screen guides players through Medicus, bot turns, human turn confirmation, and end-of-round disputes while recording the physical outcomes needed by the bot rules.

@@ -1,7 +1,8 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../components/smoked_glass.dart';
+import '/app/routing/routes.dart';
+import '/ui/components/smoked_glass.dart';
 import 'viewmodel/splash_viewmodel.dart';
 
 class SplashPage extends StatefulWidget {
@@ -122,10 +123,10 @@ class _SplashPageState extends State<SplashPage>
       return;
     }
     _navigated = true;
-    context.go(
+    context.goNamed(
       _viewmodel.initialize.value == SplashDestination.game
-          ? '/game'
-          : '/setup',
+          ? AppRoute.game.name
+          : AppRoute.setup.name,
     );
   }
 

@@ -6,18 +6,17 @@ import '../../services/game/game_snapshot_codec.dart';
 import '../../services/game/sqlite_active_game_service.dart';
 
 class SqliteActiveGameRepository implements ActiveGameRepository {
-  SqliteActiveGameRepository({SqliteActiveGameService? service})
-    : _service = service ?? SqliteActiveGameService();
+  SqliteActiveGameRepository({required this.service, required this.codec});
 
-  final SqliteActiveGameService _service;
-  final GameSnapshotCodec _codec = GameSnapshotCodec();
+  final SqliteActiveGameService service;
+  final GameSnapshotCodec codec;
 
   @override
   AsyncResult<ActiveGameLoad> load() async {
     try {
-      final snapshot = await _service.load();
+      final snapshot = await service.load();
       if (snapshot == null) return const Success(ActiveGameLoad(null));
-      return Success(ActiveGameLoad(_codec.decode(snapshot)));
+      return Success(ActiveGameLoad(codec.decode(snapshot)));
     } on FormatException catch (error) {
       return Failure(
         AppError(code: AppErrorCode.invalidData, message: error.message),
@@ -35,7 +34,7 @@ class SqliteActiveGameRepository implements ActiveGameRepository {
   @override
   AsyncResult<Unit> save(InitialGameState game) async {
     try {
-      await _service.save(_codec.encode(game));
+      await service.save(codec.encode(game));
       return const Success(unit);
     } catch (_) {
       return const Failure(
@@ -50,7 +49,7 @@ class SqliteActiveGameRepository implements ActiveGameRepository {
   @override
   AsyncResult<Unit> clear() async {
     try {
-      await _service.clear();
+      await service.clear();
       return const Success(unit);
     } catch (_) {
       return const Failure(

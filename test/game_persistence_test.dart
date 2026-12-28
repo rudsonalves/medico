@@ -211,11 +211,13 @@ void main() {
     );
     final first = SqliteActiveGameRepository(
       service: SqliteActiveGameService(openDatabase: () async => database),
+      codec: GameSnapshotCodec(),
     );
     expect((await first.load()).value!.game, isNull);
     expect((await first.save(initial)).isSuccess, isTrue);
     final reopened = SqliteActiveGameRepository(
       service: SqliteActiveGameService(openDatabase: () async => database),
+      codec: GameSnapshotCodec(),
     );
     final loaded = (await reopened.load()).value!.game!;
     expect(loaded.medicusCity, initial.medicusCity);
@@ -237,7 +239,11 @@ void main() {
     (tester) async {
       final repository = MemoryGameRepository()..game = initial;
       await tester.pumpWidget(
-        MaterialApp(home: SetupPage(repository: repository)),
+        MaterialApp(
+          home: SetupPage(
+            createViewmodel: () => SetupViewModel(repository: repository),
+          ),
+        ),
       );
       await tester.pump();
       expect(find.text('Preparação concluída'), findsOneWidget);

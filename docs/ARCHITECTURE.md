@@ -5,9 +5,9 @@ Esta estrutura evolui conforme as responsabilidades do bot forem definidas.
 ## Padrões adotados
 
 - A interface usa MVVM: páginas exibem estado e encaminham ações ao ViewModel.
-- O ViewModel expõe estado observável e `Command0` ou `Command1` para ações. A página cria sua instância em `initState` e a descarta em `dispose`.
+- O ViewModel expõe estado observável e `Command0` ou `Command1` para ações. `app/dependencies/app_container.dart` registra serviços, repositórios e ViewModels com `auto_injector`; a página recebe uma factory, cria sua instância em `initState` e a descarta em `dispose`.
 - `Command`, `Result`, `Success`, `Failure` e `AppError` pertencem a `lib/core/foundation`, dentro deste projeto. Falhas esperadas retornam `Failure`; páginas observam o estado do comando.
-- A navegação é configurada com `go_router` em `app/medico_app.dart`. Rotas constroem páginas; ViewModels não recebem `BuildContext`.
+- A navegação usa `go_router` em `app/routing/router.dart`, com nomes e caminhos em `app/routing/routes.dart`. `app/medico_app.dart` instala o roteador; ViewModels não recebem `BuildContext`.
 - Regras de jogo continuam independentes de widgets e de navegação. Novas camadas são criadas apenas quando houver uma responsabilidade concreta.
 - A partida ativa é salva em SQLite por `data/repositories/game` e `data/services/game`, atrás do contrato em `domain/game`. A confirmação só é concluída depois de salvar; na abertura, a etapa restaurada é exibida sem novo sorteio. As cidades humanas são escolhidas no tabuleiro físico e não entram no estado digital.
 
@@ -29,7 +29,12 @@ A aplicação se divide em três partes:
 lib/
   main.dart
   app/
-    medico_app.dart          # tema e go_router
+    medico_app.dart          # tema e MaterialApp.router
+    routing/
+      router.dart            # configuração do go_router
+      routes.dart            # nomes e caminhos das rotas
+    dependencies/
+      app_container.dart     # registros do auto_injector
   core/
     foundation/             # Command, Result, Unit e erros locais
   data/

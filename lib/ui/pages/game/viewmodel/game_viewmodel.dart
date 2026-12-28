@@ -39,7 +39,7 @@ class GameViewModel extends ChangeNotifier {
     restartCommand = Command0(_restart);
   }
 
-  final ActiveGameRepository? repository;
+  final ActiveGameRepository repository;
   final Random _random;
   InitialGameState? _game;
   late final Command0<InitialGameState> loadCommand;
@@ -69,16 +69,8 @@ class GameViewModel extends ChangeNotifier {
 
   AsyncResult<InitialGameState> _load() async {
     if (_game case final game?) return Success(game);
-    final result = await repository?.load();
-    if (result == null || result.isFailure) {
-      return Failure(
-        result?.error ??
-            const AppError(
-              code: AppErrorCode.storageError,
-              message: 'Não foi possível abrir a partida.',
-            ),
-      );
-    }
+    final result = await repository.load();
+    if (result.isFailure) return Failure(result.error!);
     final game = result.value!.game;
     if (game?.progress == null) {
       return const Failure(
@@ -93,14 +85,7 @@ class GameViewModel extends ChangeNotifier {
     return Success(game!);
   }
 
-  AsyncResult<Unit> _restart() async =>
-      await repository?.clear() ??
-      const Failure(
-        AppError(
-          code: AppErrorCode.storageError,
-          message: 'Não foi possível reiniciar a partida.',
-        ),
-      );
+  AsyncResult<Unit> _restart() => repository.clear();
 
   AsyncResult<InitialGameState> _act(GameIntent intent) async {
     try {
@@ -135,10 +120,8 @@ class GameViewModel extends ChangeNotifier {
         ),
       };
       final updated = game.withProgress(next);
-      if (repository != null) {
-        final saved = await repository!.save(updated);
-        if (saved.isFailure) return Failure(saved.error!);
-      }
+      final saved = await repository.save(updated);
+      if (saved.isFailure) return Failure(saved.error!);
       _game = updated;
       notifyListeners();
       return Success(updated);

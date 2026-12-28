@@ -1,23 +1,19 @@
-import 'dart:math';
-
-import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../../../domain/game/active_game_repository.dart';
-import '../../../domain/game/game_flow.dart';
-import '../../../domain/game/game_progress.dart';
-import '../../../domain/setup/setup_state.dart';
+import '/app/routing/routes.dart';
+import '/domain/game/game_flow.dart';
+import '/domain/game/game_progress.dart';
+import '/domain/setup/setup_state.dart';
 import 'viewmodel/game_viewmodel.dart';
 import 'widgets/bot_section.dart';
 import 'widgets/dispute_section.dart';
 import 'widgets/game_controls.dart';
 
 class GamePage extends StatefulWidget {
-  const GamePage({super.key, this.game, required this.repository, this.random});
+  const GamePage({super.key, required this.createViewmodel});
 
-  final InitialGameState? game;
-  final ActiveGameRepository? repository;
-  final Random? random;
+  final GameViewModel Function() createViewmodel;
 
   @override
   State<GamePage> createState() => _GamePageState();
@@ -46,11 +42,7 @@ class _GamePageState extends State<GamePage> {
   @override
   void initState() {
     super.initState();
-    _viewmodel = GameViewModel(
-      widget.game,
-      repository: widget.repository,
-      random: widget.random,
-    )..addListener(_clearInputs);
+    _viewmodel = widget.createViewmodel()..addListener(_clearInputs);
     if (_viewmodel.loadedGame case final game?) {
       _lastPendingTurn = game.progress?.pendingTurn;
       _lastPhase = game.progress?.phase;
@@ -121,7 +113,9 @@ class _GamePageState extends State<GamePage> {
 
   Future<void> _restart() async {
     await _viewmodel.restartCommand.execute();
-    if (mounted && _viewmodel.restartCommand.isSuccess) context.go('/setup');
+    if (mounted && _viewmodel.restartCommand.isSuccess) {
+      context.goNamed(AppRoute.setup.name);
+    }
   }
 
   @override
@@ -148,7 +142,8 @@ class _GamePageState extends State<GamePage> {
                             child: const Text('Tentar novamente'),
                           ),
                           TextButton(
-                            onPressed: () => context.go('/setup'),
+                            onPressed: () =>
+                                context.goNamed(AppRoute.setup.name),
                             child: const Text('Voltar à preparação'),
                           ),
                         ],

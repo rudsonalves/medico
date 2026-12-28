@@ -84,9 +84,11 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: GamePage(
-          game: prepared.withProgress(GameProgress.start(prepared)),
-          repository: repository,
-          random: Random(4),
+          createViewmodel: () => GameViewModel(
+            prepared.withProgress(GameProgress.start(prepared)),
+            repository: repository,
+            random: Random(4),
+          ),
         ),
       ),
     );

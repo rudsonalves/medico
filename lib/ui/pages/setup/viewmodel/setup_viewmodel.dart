@@ -9,7 +9,7 @@ import '/domain/game/game_progress.dart';
 import '/domain/setup/setup_state.dart';
 
 class SetupViewModel extends ChangeNotifier {
-  SetupViewModel({this.random, this.repository}) {
+  SetupViewModel({this.random, required this.repository}) {
     loadCommand = Command0(_load);
     drawCommand = Command0(_draw);
     confirmCommand = Command0(_confirm);
@@ -18,7 +18,7 @@ class SetupViewModel extends ChangeNotifier {
   }
 
   final Random? random;
-  final ActiveGameRepository? repository;
+  final ActiveGameRepository repository;
   late final Command0<ActiveGameLoad> loadCommand;
   late final Command0<InitialGameState> drawCommand;
   late final Command0<InitialGameState> confirmCommand;
@@ -48,8 +48,7 @@ class SetupViewModel extends ChangeNotifier {
   }
 
   AsyncResult<ActiveGameLoad> _load() async {
-    final response =
-        await repository?.load() ?? const Success(ActiveGameLoad(null));
+    final response = await repository.load();
     if (response.isFailure) return Failure(response.error!);
     final game = response.value!.game;
     if (game != null) {
@@ -164,10 +163,8 @@ class SetupViewModel extends ChangeNotifier {
     game = SetupRules.assignStrategies(game, random: random);
     game = game.withProgress(GameProgress.start(game));
     drawn = game;
-    if (repository != null) {
-      final saved = await repository!.save(game);
-      if (saved.isFailure) return Failure(saved.error!);
-    }
+    final saved = await repository.save(game);
+    if (saved.isFailure) return Failure(saved.error!);
     confirmed = game;
     notifyListeners();
     return Success(game);
@@ -185,10 +182,8 @@ class SetupViewModel extends ChangeNotifier {
     }
     if (game.progress != null) return Success(game);
     final started = game.withProgress(GameProgress.start(game));
-    if (repository != null) {
-      final saved = await repository!.save(started);
-      if (saved.isFailure) return Failure(saved.error!);
-    }
+    final saved = await repository.save(started);
+    if (saved.isFailure) return Failure(saved.error!);
     confirmed = started;
     drawn = started;
     notifyListeners();
@@ -196,7 +191,7 @@ class SetupViewModel extends ChangeNotifier {
   }
 
   AsyncResult<Unit> _clear() async {
-    final result = await repository?.clear() ?? const Success(unit);
+    final result = await repository.clear();
     if (result.isFailure) return Failure(result.error!);
     confirmed = null;
     drawn = null;

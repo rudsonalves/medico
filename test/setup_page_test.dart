@@ -2,10 +2,25 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:medico/core/foundation/result.dart';
+import 'package:medico/domain/game/active_game_repository.dart';
 import 'package:medico/domain/setup/setup_state.dart';
 import 'package:medico/ui/components/recipe_book.dart';
 import 'package:medico/ui/components/delivery_letter.dart';
 import 'package:medico/ui/pages/setup/setup_page.dart';
+import 'package:medico/ui/pages/setup/viewmodel/setup_viewmodel.dart';
+
+class EmptyGameRepository implements ActiveGameRepository {
+  @override
+  AsyncResult<ActiveGameLoad> load() async =>
+      const Success(ActiveGameLoad(null));
+
+  @override
+  AsyncResult<Unit> save(InitialGameState game) async => const Success(unit);
+
+  @override
+  AsyncResult<Unit> clear() async => const Success(unit);
+}
 
 void main() {
   testWidgets('letter uses origin shield and destination banner', (
@@ -57,7 +72,14 @@ void main() {
   testWidgets('setup content sits at the top directly over the glass', (
     tester,
   ) async {
-    await tester.pumpWidget(const MaterialApp(home: SetupPage()));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SetupPage(
+          createViewmodel: () =>
+              SetupViewModel(repository: EmptyGameRepository()),
+        ),
+      ),
+    );
     await tester.pump();
     expect(find.byType(Card), findsNothing);
     expect(tester.getTopLeft(find.text('Medico')).dy, lessThan(100));
@@ -66,7 +88,14 @@ void main() {
   testWidgets('bot colors are unique without selecting human colors', (
     tester,
   ) async {
-    await tester.pumpWidget(const MaterialApp(home: SetupPage()));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SetupPage(
+          createViewmodel: () =>
+              SetupViewModel(repository: EmptyGameRepository()),
+        ),
+      ),
+    );
     await tester.pump();
     await tester.tap(find.text('Continuar'));
     await tester.pump();
@@ -115,7 +144,16 @@ void main() {
   testWidgets('draws Medicus and bots before humans choose on the board', (
     tester,
   ) async {
-    await tester.pumpWidget(MaterialApp(home: SetupPage(random: Random(7))));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SetupPage(
+          createViewmodel: () => SetupViewModel(
+            repository: EmptyGameRepository(),
+            random: Random(7),
+          ),
+        ),
+      ),
+    );
     await tester.pump();
     expect(find.text('A partida terá 2 bots.'), findsOneWidget);
     await tester.tap(find.text('Continuar'));

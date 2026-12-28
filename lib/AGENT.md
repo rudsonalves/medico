@@ -1,6 +1,7 @@
 # Arquitetura da aplicação
 
 - `app` configura tema, dependências e rotas com `go_router`.
+- `app/dependencies` registra serviços, repositórios e ViewModels com `auto_injector`; páginas recebem factories de ViewModel.
 - `domain` contém estado, regras de jogo e contratos de repositório independentes de Flutter.
 - `data` implementa persistência e serialização, sem importar UI.
 - `ui` contém páginas, ViewModels e widgets.

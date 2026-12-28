@@ -1,20 +1,19 @@
 import 'dart:async';
-import 'dart:math';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '/domain/game/active_game_repository.dart';
-import '../../components/smoked_glass.dart';
+import '/app/routing/routes.dart';
+import '/ui/components/smoked_glass.dart';
 import 'viewmodel/setup_viewmodel.dart';
 import 'widgets/setup_controls.dart';
 import 'widgets/setup_dialogs.dart';
 import 'widgets/setup_sections.dart';
 
 class SetupPage extends StatefulWidget {
-  const SetupPage({super.key, this.random, this.repository});
-  final Random? random;
-  final ActiveGameRepository? repository;
+  const SetupPage({super.key, required this.createViewmodel});
+
+  final SetupViewModel Function() createViewmodel;
 
   @override
   State<SetupPage> createState() => _SetupPageState();
@@ -29,10 +28,7 @@ class _SetupPageState extends State<SetupPage> {
   @override
   void initState() {
     super.initState();
-    _viewmodel = SetupViewModel(
-      random: widget.random,
-      repository: widget.repository,
-    );
+    _viewmodel = widget.createViewmodel();
     _viewmodel.loadCommand.addListener(_onGameReady);
     _viewmodel.confirmCommand.addListener(_onGameReady);
     _viewmodel.startGameCommand.addListener(_onGameReady);
@@ -51,7 +47,7 @@ class _SetupPageState extends State<SetupPage> {
   void _onGameReady() {
     if (!mounted || _viewmodel.confirmed?.progress == null) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) GoRouter.maybeOf(context)?.go('/game');
+      if (mounted) GoRouter.maybeOf(context)?.goNamed(AppRoute.game.name);
     });
   }
 
