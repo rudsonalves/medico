@@ -1,5 +1,59 @@
 # Changelog
 
+## 2026/12/28 - app/setup-08
+
+Medico now starts the first round when setup is confirmed and resumes the saved phase when the app reopens. The new game screen guides players through Medicus, bot turns, human turn confirmation, and end-of-round disputes while recording the physical outcomes needed by the bot rules.
+
+The change adds a round state model, extends SQLite snapshots to store in-progress play, and replaces the `boards_foundation` path dependency with local command, result, and error types.
+
+1. **`lib/app` and `lib/ui/pages/splash`**
+
+   * Registered `/game` and made the active-game repository injectable, with SQLite as the default.
+   * Added a `SplashViewModel` that loads the active snapshot and selects `/setup` or `/game`. The splash page waits for both the animation and a successful load, and offers a retry if loading fails.
+
+2. **`lib/ui/pages/setup` and `lib/domain/setup`**
+
+   * Extended `InitialGameState` with optional round progress. Setup confirmation assigns bot strategies, initializes round one, and saves the snapshot before navigating to `/game`.
+   * Added a start action for previously confirmed setups without round progress. It uses the saved bot strategies and persists the new round before opening the game screen.
+
+3. **`lib/domain/game`**
+
+   * Added state for the current round, phase, active bot, pending turn, resolved bot disputes, and knowledge markers on the board. Per-bot state tracks cities, delivery cards, recipe slots, apprentices, instruments, prestige, market progress, and Rod conditions.
+   * Implemented destination selection for Standard and Deliverer bots. The Deliverer’s chance of following its card increases with deviations, and it switches to random valid destinations after six deliveries or when the delivery Rod is exhausted after round six.
+   * Added weighted selection among eligible main actions and rerolls when players report unavailable components. Turn completion applies deliveries, book progress, market sales, instrument purchases, apprentice placement, and Rod awards.
+   * Implemented round progression from Medicus through bots in order, human turn confirmation, and disputes. A bot that wins a dispute can take a different main action and loses one prestige. Reported Medicus wins place a knowledge marker in the selected city.
+   * Added gold-first Rod withdrawals for humans and bots, with each bot’s qualifying condition handled once. Round transitions update prestige and check Rod conditions until the configured final round ends.
+
+4. **`lib/data/services/game` and `lib/data/repositories/game`**
+
+   * Bumped the snapshot format to version 5 and added `GameProgressCodec` to encode and validate round state, pending plans and their action rolls, Rod availability, dispute records, and logs.
+   * Kept versions 1–4 readable as setup snapshots. Version 4 retains saved strategies, and earlier versions default to Standard. Updated the SQLite repository and its domain contract to use local result types.
+
+5. **`lib/ui/pages/game`**
+
+   * Added `GamePage`, `GameViewModel`, and widgets for bot turns, disputes, and Rod withdrawals. The page presents physical board instructions and collects component details, availability, and relevant dispute outcomes.
+   * Added commands to load the game, apply transitions, and restart setup. The ViewModel saves plans and confirmed actions before publishing the new state. The page reports loading and save failures, shows recent or full decision history, and asks for confirmation before clearing the active game.
+
+6. **`lib/core/foundation`, `pubspec.yaml`, and `pubspec.lock`**
+
+   * Added observable `Command0` and `Command1`, typed `Result` outcomes, `Unit`, and application and backend error helpers. Commands suppress overlapping executions of the same command and convert exceptions into failure outcomes.
+   * Migrated callers to the local types and removed `boards_foundation` from the manifest and lockfile.
+
+7. **`AGENTS.md`, `lib/**/AGENT.md`, and `docs`**
+
+   * Added project guidance for edit authorization and assisted implementation, plus layer- and page-specific guidance for navigation, persistence, domain rules, and ViewModels.
+   * Updated the architecture guide with the local foundation, routes, persisted action flow, and division of responsibilities between the app and the board. Updated the bot rules with turn order, physical dispute handling, component shortages, secondary action priorities, instrument selection, and Rod reporting.
+   * Updated the game-start backlog and marked its decision, implementation, and verification items complete.
+
+8. **`test`**
+
+   * Added deterministic tests for destination probabilities, exhausted delivery Rods, weighted action eligibility, and exclusion of the turn’s main action from dispute draws.
+   * Added coverage for round transitions, bot order, snapshot round trips with pending regular and dispute turns, Rod availability, and rejection of duplicate turn completion.
+   * Added ViewModel and widget coverage for save failure and retry, saved bot plans, and startup routing to an active round. Updated setup persistence assertions to check that confirmation saves the opening Medicus phase.
+
+### Conclusion
+
+A confirmed setup now leads into a resumable match. The saved snapshot carries forward the current phase and any pending bot decision, so reopening the app can continue play without repeating completed actions or drawing a new plan.
 ## 2026/12/28 - app/setup-07
 
 Setup confirmation now assigns each bot an internal strategy and saves it with the active game. Each bot has an equal chance of receiving the Standard or Deliverer profile, with no additional player input. The change updates the setup state, snapshot format, and tests, and documents the remaining work for opening the first round and executing bot actions.

@@ -10,8 +10,6 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  boards_foundation:
-    path: ../../boards/packages/boards_foundation
   go_router: ^18.0.1
   material_ui: ^1.1.0
 

@@ -6,10 +6,10 @@ Esta estrutura evolui conforme as responsabilidades do bot forem definidas.
 
 - A interface usa MVVM: páginas exibem estado e encaminham ações ao ViewModel.
 - O ViewModel expõe estado observável e `Command0` ou `Command1` para ações. A página cria sua instância em `initState` e a descarta em `dispose`.
-- `Command`, `Result`, `Success`, `Failure` e `AppError` são os mesmos tipos do pacote local `boards_foundation`, usado em `boards/mobile`. Falhas esperadas retornam `Failure`; páginas observam o estado do comando.
+- `Command`, `Result`, `Success`, `Failure` e `AppError` pertencem a `lib/core/foundation`, dentro deste projeto. Falhas esperadas retornam `Failure`; páginas observam o estado do comando.
 - A navegação é configurada com `go_router` em `app/medico_app.dart`. Rotas constroem páginas; ViewModels não recebem `BuildContext`.
 - Regras de jogo continuam independentes de widgets e de navegação. Novas camadas são criadas apenas quando houver uma responsabilidade concreta.
-- A partida ativa é salva em SQLite por `data/repositories/game` e `data/services/game`, atrás do contrato em `domain/game`. A confirmação só é concluída depois de salvar; na abertura, a preparação restaurada é exibida sem novo sorteio. As cidades humanas são escolhidas no tabuleiro físico e não entram no estado digital.
+- A partida ativa é salva em SQLite por `data/repositories/game` e `data/services/game`, atrás do contrato em `domain/game`. A confirmação só é concluída depois de salvar; na abertura, a etapa restaurada é exibida sem novo sorteio. As cidades humanas são escolhidas no tabuleiro físico e não entram no estado digital.
 
 ## Visão geral
 
@@ -30,6 +30,8 @@ lib/
   main.dart
   app/
     medico_app.dart          # tema e go_router
+  core/
+    foundation/             # Command, Result, Unit e erros locais
   data/
     repositories/game/      # implementação do contrato de partida
     services/game/          # SQLite e serialização do snapshot
@@ -44,10 +46,15 @@ lib/
     pages/
       splash/
         splash_page.dart
+        viewmodel/splash_viewmodel.dart
       setup/
         setup_page.dart
         viewmodel/
           setup_viewmodel.dart
+      game/
+        game_page.dart
+        viewmodel/game_viewmodel.dart
+        widgets/
     theme/
       theme.dart
       util.dart
@@ -56,7 +63,7 @@ docs/
   ARCHITECTURE.md
 ```
 
-`app` compõe a aplicação e as rotas; `domain` contém regras sem Flutter;
+`app` compõe a aplicação e as rotas `/splash`, `/setup` e `/game`; `domain` contém regras sem Flutter;
 `ui` contém páginas, ViewModels, componentes e tema. Testes acompanham
 as responsabilidades correspondentes. Crie novos diretórios apenas quando
 houver código para eles.
@@ -66,13 +73,15 @@ houver código para eles.
 ```text
 Ação do jogador
       ↓
-Tela da partida
+Página ou widget
       ↓
-Regra ou fluxo da rodada + estado atual
+ViewModel + Command
       ↓
-Novo estado + instrução para o jogador
+Regra de domínio + estado atual
       ↓
-Tela atualizada
+Repositório salva o novo snapshot
+      ↓
+Página atualizada com instrução para o jogador
 ```
 
 Uma ação confirmada deve produzir uma única transição. Reconstruir a tela ou reabrir uma etapa não pode repetir sorteios nem aplicar efeitos novamente.
@@ -81,7 +90,7 @@ Uma ação confirmada deve produzir uma única transição. Reconstruir a tela o
 
 - Widgets exibem dados e coletam entradas. Regras de movimento, sorteio e pontuação ficam fora dos widgets.
 - Classes de regras recebem dados explícitos e devolvem resultados; não dependem de `BuildContext` ou `setState`.
-- O estado digital registra o que o aplicativo precisa para produzir a próxima instrução, resolver as disputas e pedir as Rods: aprendizes e cidades, instrumentos e tipos, prestígio e ordem dos marcadores empatados, ações principais usadas, bancas, livros concluídos, cartas entregues, marcadores de conhecimento pendentes nas bancas ou obtidos pelos bots, condições de Rod já solicitadas, disponibilidade das Rods douradas e prateadas e suas retiradas por humanos ou bots. Os demais componentes permanecem no tabuleiro físico.
+- O estado digital registra o que o aplicativo precisa para produzir a próxima instrução: rodada e etapa, planos pendentes, cidades dos bots e aprendizes, instrumentos e tipos, prestígio dos bots, ações principais usadas, bancas, livros e seus espaços preenchidos, cartas entregues, marcadores de conhecimento pendentes nas bancas ou obtidos pelos bots, condições de Rod já solicitadas e disponibilidade das Rods douradas e prateadas. Os jogadores resolvem no tabuleiro as disputas que envolvem humanos ou Medicus e informam as vitórias relevantes; a ordem dos marcadores humanos empatados permanece física.
 - Valores do domínio, como locais e etapas, devem ter tipos próprios em vez de depender de textos exibidos na interface.
 - Componentes que fazem sorteios recebem uma fonte de aleatoriedade, permitindo testes com sequências reproduzíveis.
 
@@ -89,5 +98,4 @@ Uma ação confirmada deve produzir uma única transição. Reconstruir a tela o
 
 - Como completar as regras de comportamento ainda abertas em [BOT_RULES.md](BOT_RULES.md).
 - Quais elementos do tabuleiro precisam ser registrados no aplicativo.
-- Quais novos dados da rodada serão adicionados ao snapshot quando o acompanhamento da partida for implementado.
 - Se haverá apoio à pontuação final e localização em vários idiomas na primeira versão.

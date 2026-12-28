@@ -10,11 +10,13 @@ class SetupCompletion extends StatelessWidget {
     required this.game,
     required this.isRestarting,
     required this.onRestart,
+    required this.onStart,
   });
 
   final InitialGameState game;
   final bool isRestarting;
   final VoidCallback onRestart;
+  final VoidCallback onStart;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -26,6 +28,10 @@ class SetupCompletion extends StatelessWidget {
       const Divider(),
       SetupComponents(game: game, confirmed: true),
       const SizedBox(height: 16),
+      FilledButton(
+        onPressed: isRestarting ? null : onStart,
+        child: const Text('Iniciar partida'),
+      ),
       OutlinedButton(
         onPressed: isRestarting ? null : onRestart,
         child: const Text('Reiniciar preparação'),

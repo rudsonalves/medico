@@ -8,10 +8,10 @@ Referências: [regras dos bots](../BOT_RULES.md), [arquitetura](../ARCHITECTURE.
 
 ## Escopo
 
-- Definir o estado inicial da primeira rodada e a etapa ativa, incluindo o participante da vez conforme a ordem de jogo que ainda precisa ser definida.
+- Iniciar cada rodada pelo Medicus e apresentar os bots para acionamento pelos jogadores, sempre na ordem bot 1, bot 2.
 - Ao confirmar a preparação, salvar a transição para a partida iniciada antes de apresentar a primeira rodada. Ao reabrir o aplicativo, retomar a etapa salva sem reiniciar a partida.
 - Acompanhar, para cada bot, carta e destino atuais, entregas, desvios do Entregador, ações executadas e progresso dos componentes descritos em [BOT_RULES.md](../BOT_RULES.md). Registrar a disponibilidade de cada Rod dourada e prateada e as retiradas por humanos e bots.
-- Escolher destinos conforme a estratégia salva; executar movimento, ações secundárias, ações principais e disputas pelos critérios documentados. Resolver as exceções ainda abertas nas regras antes de implementar cada caso.
+- Escolher destinos conforme a estratégia salva; executar movimento, ações secundárias, ações principais e disputas pelos critérios documentados, com registro da indisponibilidade de componentes físicos quando necessário.
 - Mostrar orientações claras para o jogador e registrar abertura, decisões e efeitos dos bots em logs legíveis, com rodada, bot, estratégia interna, dados usados, sorteio, decisão, efeitos e confirmação do salvamento. Os logs servem para acompanhar e conferir o comportamento; não exigem uma declaração de estratégia do jogador.
 - Manter as decisões automáticas dentro do aplicativo. O jogador só informa ou manipula componentes físicos que o aplicativo não acompanha.
 - Cada decisão confirmada deve ser salva antes de avançar. Retomar uma partida não refaz sorteios nem repete ações.

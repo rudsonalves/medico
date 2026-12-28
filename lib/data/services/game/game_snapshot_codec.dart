@@ -1,9 +1,10 @@
 import 'dart:convert';
 
 import '../../../domain/setup/setup_state.dart';
+import 'game_progress_codec.dart';
 
 class GameSnapshotCodec {
-  static const version = 4;
+  static const version = 5;
 
   String encode(InitialGameState game) {
     if (game.bots.any((bot) => !bot.resourcesReady || bot.strategy == null)) {
@@ -27,6 +28,9 @@ class GameSnapshotCodec {
       ],
       'medicusCity': game.medicusCity.number,
       'roundCount': game.roundCount,
+      'progress': game.progress == null
+          ? null
+          : GameProgressCodec.encode(game.progress!),
     });
   }
 
@@ -36,6 +40,7 @@ class GameSnapshotCodec {
         (data['version'] != 1 &&
             data['version'] != 2 &&
             data['version'] != 3 &&
+            data['version'] != 4 &&
             data['version'] != version)) {
       throw const FormatException('Versão da partida não suportada.');
     }
@@ -65,7 +70,7 @@ class GameSnapshotCodec {
       }
       final color = BarberColor.values.where((c) => c.name == raw['color']);
       if (color.length != 1) throw const FormatException('Cor inválida.');
-      final strategy = data['version'] == version
+      final strategy = data['version'] >= 4
           ? BotStrategy.values.where((s) => s.name == raw['strategy'])
           : [BotStrategy.standard];
       if (strategy.length != 1) {
@@ -127,6 +132,9 @@ class GameSnapshotCodec {
       bots: List.unmodifiable(bots),
       medicusCity: medicusCity,
       roundCount: roundCount,
+      progress: data['version'] == version && data['progress'] != null
+          ? GameProgressCodec.decode(data['progress'], bots.length, roundCount)
+          : null,
     );
   }
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:go_router/go_router.dart';
 
 import '/domain/game/active_game_repository.dart';
 import '../../components/smoked_glass.dart';
@@ -32,13 +33,26 @@ class _SetupPageState extends State<SetupPage> {
       random: widget.random,
       repository: widget.repository,
     );
+    _viewmodel.loadCommand.addListener(_onGameReady);
+    _viewmodel.confirmCommand.addListener(_onGameReady);
+    _viewmodel.startGameCommand.addListener(_onGameReady);
     unawaited(_viewmodel.loadCommand.execute());
   }
 
   @override
   void dispose() {
+    _viewmodel.loadCommand.removeListener(_onGameReady);
+    _viewmodel.confirmCommand.removeListener(_onGameReady);
+    _viewmodel.startGameCommand.removeListener(_onGameReady);
     _viewmodel.dispose();
     super.dispose();
+  }
+
+  void _onGameReady() {
+    if (!mounted || _viewmodel.confirmed?.progress == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) GoRouter.maybeOf(context)?.go('/game');
+    });
   }
 
   @override
@@ -50,6 +64,7 @@ class _SetupPageState extends State<SetupPage> {
         _viewmodel.loadCommand,
         _viewmodel.drawCommand,
         _viewmodel.confirmCommand,
+        _viewmodel.startGameCommand,
         _viewmodel.clearCommand,
       ]),
       builder: (context, _) => Scaffold(
@@ -81,7 +96,9 @@ class _SetupPageState extends State<SetupPage> {
                           Text(
                             _viewmodel.confirmed == null
                                 ? 'Preparação da partida · ${_viewmodel.step + 1} de 4'
-                                : 'Preparação concluída',
+                                : _viewmodel.confirmed!.progress == null
+                                ? 'Preparação concluída'
+                                : 'Partida em andamento',
                             textAlign: TextAlign.center,
                           ),
                           const SizedBox(height: 16),
@@ -109,6 +126,8 @@ class _SetupPageState extends State<SetupPage> {
                                       game: _viewmodel.drawn!,
                                       isRestarting:
                                           _viewmodel.clearCommand.isRunning,
+                                      onStart:
+                                          _viewmodel.startGameCommand.execute,
                                       onRestart: () => setState(
                                         () => _confirmingRestart = true,
                                       ),
@@ -155,16 +174,19 @@ class _SetupPageState extends State<SetupPage> {
                             ),
                           if (_viewmodel.drawCommand.isFailure ||
                               _viewmodel.confirmCommand.isFailure ||
+                              _viewmodel.startGameCommand.isFailure ||
                               _viewmodel.clearCommand.isFailure)
                             Text(
                               (_viewmodel.drawCommand.error ??
                                       _viewmodel.confirmCommand.error ??
+                                      _viewmodel.startGameCommand.error ??
                                       _viewmodel.clearCommand.error)!
                                   .message,
                               style: TextStyle(color: theme.colorScheme.error),
                             ),
                           if (_viewmodel.drawCommand.isRunning ||
                               _viewmodel.confirmCommand.isRunning ||
+                              _viewmodel.startGameCommand.isRunning ||
                               _viewmodel.clearCommand.isRunning)
                             const LinearProgressIndicator(),
                           if (!_viewmodel.loadCommand.isRunning &&

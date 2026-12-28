@@ -12,6 +12,8 @@ Este documento registra as decisões iniciais para os bots de Medico. As probabi
 - Na preparação, após receber a carta de entrega inicial, registrar a cidade de destino indicada nela, que deve ser diferente da cidade inicial do bot. Registrar também os dois remédios exigidos pelo livro de receitas inicial, conforme os símbolos do componente físico. Não registrar um estoque de remédios.
 - A duração considera o **total de participantes (humanos + bots)**: **nove rodadas com três participantes** e **oito rodadas com quatro participantes**.
 
+Em cada rodada, o Medicus é acionado primeiro. Os jogadores acionam os bots, sempre na ordem bot 1 e depois bot 2 quando houver dois bots. Após confirmar que todos os turnos humanos terminaram, resolvem-se as disputas. O aplicativo não determina a ordem dos turnos humanos no tabuleiro.
+
 ## Destino e movimento
 
 Na confirmação do setup, cada bot recebe por sorteio uma estratégia interna, sem escolha ou declaração do jogador. Os perfis iniciais são **Padrão** e **Entregador**, com chances iguais (50% cada). A estratégia é registrada na partida e não é sorteada novamente ao reabri-la. Partidas salvas antes desse atributo recebem o perfil Padrão, que reproduz a regra de destino já existente.
@@ -36,7 +38,7 @@ O Entregador busca a Rod de **seis cartas entregues**. Em cada escolha de destin
 
 O contador de desvios não é reduzido quando o bot segue a carta. Pelas probabilidades de 100%, não ocorre um terceiro desvio em oito rodadas nem um quarto em nove rodadas. Essas probabilidades orientam a escolha do destino; não garantem seis entregas. A entrega continua sujeita às regras da ação secundária e à disponibilidade de cartas. Se não houver carta atual, sortear uma cidade válida sem contar desvio.
 
-Depois de concluída a **sexta rodada**, se o Entregador ainda não tiver entregue seis cartas, consultar o registro de disponibilidade da Rod de cartas. Se nenhuma peça estiver disponível, abandonar esse objetivo e passar a sortear destinos válidos nas rodadas restantes. Não é necessário perguntar novamente ao jogador sobre a disponibilidade. O comportamento após completar seis entregas ainda será definido.
+Depois de concluída a **sexta rodada**, se o Entregador ainda não tiver entregue seis cartas, consultar o registro de disponibilidade da Rod de cartas. Se nenhuma peça estiver disponível, abandonar esse objetivo e passar a sortear destinos válidos nas rodadas restantes. Não é necessário perguntar novamente ao jogador sobre a disponibilidade. Após completar seis entregas, o bot também passa a sortear destinos válidos.
 
 A escolha de destino não deve exigir que o jogador examine ferramentas, bancas ou outras oportunidades nas cidades: o aplicativo usa apenas dados já registrados e sorteios. Outros perfis podem ser definidos futuramente.
 
@@ -54,7 +56,7 @@ O procedimento abaixo segue a seção **End of the Round** do manual, página 10
 
 1. Depois que todos terminarem seus turnos, verificar as cidades começando pela cidade do Medicus e seguindo no sentido horário.
 2. Em cada cidade com pelo menos duas figuras (barbeiros ou Medicus), realizar uma disputa de prestígio. Aprendizes não contam como figuras nessa condição.
-3. Vence a figura com mais prestígio. Em caso de empate, vence aquela cujo marcador estiver mais alto na trilha de prestígio. O aplicativo precisa preservar a ordem dos marcadores sobrepostos para resolver esse empate.
+3. Vence a figura com mais prestígio. Em caso de empate, vence aquela cujo marcador estiver mais alto na trilha de prestígio. Os jogadores verificam essa ordem no tabuleiro físico e informam ao aplicativo quando um bot ou o Medicus vencer.
 4. O vencedor recebe **uma ação principal adicional naquela cidade**, diferente da ação principal que realizou em seu turno. Quando o vencedor for um bot, a escolha dessa ação usa suas regras de ações principais e deve respeitar essa restrição.
 5. Depois de resolver a ação adicional, o vencedor perde **um ponto de prestígio**, inclusive se for o Medicus.
 6. Nas partidas com bots deste aplicativo, colocar **um marcador de conhecimento** na banca de mercado da cidade **somente quando o Medicus vencer**. Quem vender pelo menos um remédio nessa banca em seguida recebe o marcador. Se for um bot, retirar o marcador físico do jogo e aumentar seu total de marcadores obtidos, sem aplicar sua habilidade. O manual também prevê a colocação quando vence uma figura neutra, mas essa parte não se aplica aos bots aqui definidos.
@@ -62,7 +64,7 @@ O procedimento abaixo segue a seção **End of the Round** do manual, página 10
 
 Os bots propostos aqui ocupam a posição de **barbeiros** nas disputas. Assim, quando um bot vence, ele faz a ação principal adicional e perde um prestígio, **sem colocar marcador de conhecimento**. Nesse modo, apenas uma vitória do Medicus disponibiliza o marcador na banca.
 
-Para aplicar esse fluxo, o estado da partida precisa acompanhar a localização e o prestígio de cada figura, a ordem dos marcadores empatados na trilha, a ação principal usada por cada participante no turno, as disputas já resolvidas na rodada e os marcadores de conhecimento pendentes nas bancas. A ação adicional de um bot também pode consumir recursos e cumprir uma condição de Rod.
+Para apoiar esse fluxo sem pedir o estado completo das figuras humanas, o aplicativo acompanha a localização e o prestígio dos bots, a ação principal usada por cada bot no turno, as vitórias de bots já registradas na rodada e os marcadores de conhecimento pendentes nas bancas. Os jogadores resolvem fisicamente as demais disputas e a ação adicional do Medicus. A ação adicional de um bot também pode consumir recursos e cumprir uma condição de Rod.
 
 ## Estado acompanhado por bot
 
@@ -80,6 +82,8 @@ Para ocupar o tabuleiro, retirar componentes de circulação e verificar as Rods
 | Ação principal executada no turno | Excluir a mesma ação caso o bot ganhe uma disputa naquela rodada. |
 
 O aplicativo registra, para cada tipo de Rod, se as peças **dourada e prateada** ainda estão disponíveis. Registra também a retirada de Rods por jogadores humanos e bots, para manter esse estado atualizado. Ao cumprir uma condição, o bot solicita a Rod correspondente apenas uma vez. Se houver peça disponível, retira-se a dourada antes da prateada e o aplicativo registra a retirada; o bot consome a peça física sem receber seus pontos de vitória. A interface para registrar Rods retiradas por humanos deve exigir o mínimo de trabalho possível.
+
+O aplicativo mostra no registro da partida qual Rod física o bot deve retirar. O jogador informa a retirada de uma Rod humana escolhendo apenas sua condição; a cor decorre da disponibilidade registrada.
 
 | Condição para a Rod | Limiar do manual |
 | --- | ---: |
@@ -113,7 +117,10 @@ Os limiares acima vêm da seção **Rods of Asclepius** do manual, página 12. A
 
 Ao registrar um livro novo, pedir ao usuário os remédios indicados em seus dois espaços. Em cada colocação, atualizar o espaço preenchido correspondente. Ao alcançar quatro livros concluídos, solicitar a Rod de livros uma única vez para aquele bot, seguindo a verificação física de disponibilidade descrita acima. Quando o bot chegar à cidade de destino da carta, solicitar a entrega, incrementar o total de cartas entregues e pedir ao usuário o destino da nova carta, diferente da cidade atual. Ao alcançar seis cartas entregues, solicitar a Rod de cartas uma única vez. Essas transições devem ser salvas antes de avançar a partida e não podem se repetir após reabrir o aplicativo.
 
-Ainda é preciso definir como escolher o livro e o remédio quando houver mais de uma opção e o que fazer se não houver nenhum espaço compatível.
+Quando houver espaço para um segundo livro, o bot pega o livro do topo. Durante o movimento, preenche primeiro o espaço ainda vazio do primeiro livro aberto; depois, os do segundo. O jogador informa os símbolos do livro novo e o prestígio de cada livro concluído, sem escolher a ação do bot. Se não houver o remédio exigido na reserva, registra a indisponibilidade e não preenche espaços nessa jogada. Se não houver nova carta ou livro disponível, registra a ausência e continua sem o componente.
+
+Na escolha das ações secundárias da cidade visitada, a prioridade é: entregar a carta correspondente; pegar um livro quando houver menos de dois abertos; caso contrário, vender um remédio na banca. A entrega e a reposição imediata de um livro concluído podem ocorrer na mesma jogada.
+Se não houver espaço livre na banca, o jogador registra a indisponibilidade e a venda não altera o estado do bot.
 
 ## Ações principais
 
@@ -128,14 +135,9 @@ O bot escolhe **uma ação principal por turno**. Se vencer uma disputa de prest
 
 Os valores acima são **pesos para escolher uma única ação**, não testes independentes. Antes de cada escolha, retirar ações inelegíveis; numa ação de disputa, retirar também a ação usada no turno. Para cada ação restante, calcular `probabilidade = peso da ação / soma dos pesos elegíveis`. Essa normalização é repetida para a ação adicional de uma disputa. Por exemplo, com pesos 40, 50, 30 e 10, as chances normalizadas são 40/130, 50/130, 30/130 e 10/130.
 
-O peso de Buy Instruments depende das condições descritas. Ainda é preciso decidir o que fazer quando há instrumentos disponíveis, mas nenhum deles é de um tipo novo, e como tratar a expressão “outro médico” na condição de peso 60%: o manual usa a presença de outra figura (barbeiro ou Medicus) para permitir a compra de dois.
+O aplicativo não consulta previamente a oferta da cidade. Usa os tipos já registrados para ponderar Buy Instruments e a presença de outras figuras que acompanha. Se uma ação sorteada não puder ser executada com os componentes físicos disponíveis, o jogador sinaliza a indisponibilidade e o aplicativo sorteia outra ação entre as restantes. Após a compra, o jogador registra somente o tipo dos instrumentos efetivamente retirados. A condição de peso 60% considera outra figura conhecida na cidade (barbeiro bot ou Medicus na cidade inicial registrada); a presença de barbeiros humanos ou o movimento posterior do Medicus não é acompanhada automaticamente.
 
 ## Questões para refinamento
 
-- Definir a ordem dos bots e dos jogadores humanos.
-- Definir o comportamento quando não houver espaço livre na banca ou livro aberto com espaço para o remédio garantido.
-- Definir o comportamento de Buy Instruments quando só existirem tipos já possuídos pelo bot e como escolher entre vários instrumentos de tipos novos.
-- Definir como o Medicus executará a ação principal adicional no aplicativo ao vencer uma disputa, já que o manual atribui esse benefício ao vencedor.
-- Definir a confirmação na interface após o pedido de uma Rod pelo bot, inclusive quando não houver nenhuma peça disponível, e a forma simples de registrar Rods retiradas pelos humanos.
-- Definir o destino do Entregador após completar seis entregas.
+- Refinar como o aplicativo acompanhará a posição do Medicus após a primeira rodada e a presença de figuras humanas para aplicar o peso 60% de Buy Instruments sem aumentar o trabalho do jogador.
 - Avaliar futuramente a contagem final dos pontos da partida no aplicativo; a ideia ainda não faz parte das regras dos bots.

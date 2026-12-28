@@ -1,0 +1,9 @@
+# Arquitetura da aplicação
+
+- `app` configura tema, dependências e rotas com `go_router`.
+- `domain` contém estado, regras de jogo e contratos de repositório independentes de Flutter.
+- `data` implementa persistência e serialização, sem importar UI.
+- `ui` contém páginas, ViewModels e widgets.
+- Fluxo de ação: widget → ViewModel/Command → regra de domínio → repositório → estado salvo → UI.
+- Uma transição confirmada é persistida antes de apresentar sucesso. Reabrir a partida não repete sorteios ou efeitos.
+- Crie classes `StatelessWidget` ou `StatefulWidget` para partes da interface; não crie funções que retornem widgets.

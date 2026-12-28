@@ -2,13 +2,14 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
-import 'package:boards_foundation/boards_foundation.dart';
+import 'package:medico/core/foundation/result.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:medico/data/services/game/game_snapshot_codec.dart';
 import 'package:medico/data/repositories/game/sqlite_active_game_repository.dart';
 import 'package:medico/data/services/game/sqlite_active_game_service.dart';
 import 'package:medico/domain/game/active_game_repository.dart';
+import 'package:medico/domain/game/game_progress.dart';
 import 'package:medico/domain/setup/setup_state.dart';
 import 'package:medico/ui/pages/setup/viewmodel/setup_viewmodel.dart';
 import 'package:medico/ui/pages/setup/setup_page.dart';
@@ -180,7 +181,8 @@ void main() {
       expect(model.confirmed, isNull);
       repository.failSave = false;
       await model.confirmCommand.execute();
-      expect(model.confirmed, same(initial));
+      expect(model.confirmed, same(repository.game));
+      expect(model.confirmed!.progress?.phase, GamePhase.medicus);
       model.dispose();
     },
   );

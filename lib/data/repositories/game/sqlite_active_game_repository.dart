@@ -1,4 +1,4 @@
-import 'package:boards_foundation/boards_foundation.dart';
+import '../../../core/foundation/result.dart';
 
 import '../../../domain/game/active_game_repository.dart';
 import '../../../domain/setup/setup_state.dart';

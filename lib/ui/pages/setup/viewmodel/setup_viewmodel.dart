@@ -1,9 +1,11 @@
 import 'dart:math';
 
-import 'package:boards_foundation/boards_foundation.dart';
+import '../../../../core/foundation/command.dart';
+
 import 'package:flutter/foundation.dart';
 
 import '/domain/game/active_game_repository.dart';
+import '/domain/game/game_progress.dart';
 import '/domain/setup/setup_state.dart';
 
 class SetupViewModel extends ChangeNotifier {
@@ -11,6 +13,7 @@ class SetupViewModel extends ChangeNotifier {
     loadCommand = Command0(_load);
     drawCommand = Command0(_draw);
     confirmCommand = Command0(_confirm);
+    startGameCommand = Command0(_startGame);
     clearCommand = Command0(_clear);
   }
 
@@ -19,6 +22,7 @@ class SetupViewModel extends ChangeNotifier {
   late final Command0<ActiveGameLoad> loadCommand;
   late final Command0<InitialGameState> drawCommand;
   late final Command0<InitialGameState> confirmCommand;
+  late final Command0<InitialGameState> startGameCommand;
   late final Command0<Unit> clearCommand;
 
   int step = 0;
@@ -38,6 +42,7 @@ class SetupViewModel extends ChangeNotifier {
     loadCommand.dispose();
     drawCommand.dispose();
     confirmCommand.dispose();
+    startGameCommand.dispose();
     clearCommand.dispose();
     super.dispose();
   }
@@ -157,6 +162,7 @@ class SetupViewModel extends ChangeNotifier {
       );
     }
     game = SetupRules.assignStrategies(game, random: random);
+    game = game.withProgress(GameProgress.start(game));
     drawn = game;
     if (repository != null) {
       final saved = await repository!.save(game);
@@ -165,6 +171,28 @@ class SetupViewModel extends ChangeNotifier {
     confirmed = game;
     notifyListeners();
     return Success(game);
+  }
+
+  AsyncResult<InitialGameState> _startGame() async {
+    final game = confirmed;
+    if (game == null) {
+      return const Failure(
+        AppError(
+          code: AppErrorCode.invalidData,
+          message: 'Preparação ainda não confirmada.',
+        ),
+      );
+    }
+    if (game.progress != null) return Success(game);
+    final started = game.withProgress(GameProgress.start(game));
+    if (repository != null) {
+      final saved = await repository!.save(started);
+      if (saved.isFailure) return Failure(saved.error!);
+    }
+    confirmed = started;
+    drawn = started;
+    notifyListeners();
+    return Success(started);
   }
 
   AsyncResult<Unit> _clear() async {
