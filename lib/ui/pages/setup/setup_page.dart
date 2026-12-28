@@ -3,12 +3,12 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../../domain/game/active_game_repository.dart';
+import '/domain/game/active_game_repository.dart';
 import '../../components/smoked_glass.dart';
 import 'viewmodel/setup_viewmodel.dart';
-import 'widgets/setup_sections.dart';
 import 'widgets/setup_controls.dart';
 import 'widgets/setup_dialogs.dart';
+import 'widgets/setup_sections.dart';
 
 class SetupPage extends StatefulWidget {
   const SetupPage({super.key, this.random, this.repository});

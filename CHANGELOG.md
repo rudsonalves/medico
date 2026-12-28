@@ -1,5 +1,35 @@
 # Changelog
 
+## 2026/12/28 - app/setup-06
+
+Documented the Entregador bot’s destination rules and expanded the planned game state to track Rod availability and withdrawals. Added a backlog that puts strategy assignment and persistence ahead of round-by-round bot actions, alongside organizational cleanup in the setup UI code.
+
+1. **docs/BOT_RULES.md**
+
+   * Scoped the existing destination weights to bots without a defined strategy and documented how the Entregador pursues the six-delivery Rod. Its probability of following the current delivery card increases with each deviation, from 6/8 to 8/8 in eight-round games and from 6/9 to 9/9 in nine-round games.
+   * Defined a deviation as the decision to draw a random valid destination, even if the draw lands on the card’s city. A draw made when there is no current card leaves the deviation count unchanged.
+   * Specified that after round six, an Entregador with fewer than six deliveries switches to random valid destinations for the remaining rounds if both Rod pieces are gone, using the recorded availability.
+   * Documented tracking gold and silver Rods by type and recording withdrawals by humans and bots. A bot requests each qualifying Rod once, takes gold before silver when available, and receives no victory points for the piece.
+   * Recorded open decisions on Rod confirmations and human withdrawal entry, additional strategies and their assignment probabilities, and the Entregador’s behavior after six deliveries. Listed final scoring as a future consideration.
+
+2. **docs/ARCHITECTURE.md**
+
+   * Expanded the documented digital game state to include the availability of gold and silver Rods and withdrawals by human players and bots.
+
+3. **docs/backlogs/03-acoes-dos-bots.md**
+
+   * Added a backlog covering internal strategy assignment, round state, destination and movement decisions, secondary actions, and primary actions and disputes.
+   * Set first-stage acceptance criteria for assigning each bot a strategy exactly once through reproducible randomness, keeping that strategy out of player-facing setup, and restoring it from the saved game before implementing round actions.
+   * Specified that confirmed transitions are saved before advancing so a resumed game can restore the pending step without repeating draws or effects.
+
+4. **lib/ui/pages/setup/**
+
+   * Switched the setup page and view model to root-relative domain imports and reordered the page’s widget imports.
+   * Moved `SetupViewModel.dispose()` above the private command handlers, preserving cleanup for all four commands.
+
+### Conclusion
+
+The rules and backlog now define how saved bot strategies and shared Rod availability will guide bot decisions across rounds and resumed games. Runtime changes in this diff are limited to setup code organization.
 ## 2026/12/25 - app/setup-05
 
 Reworked the four-step game setup so that the city draw leads to Medicus placement and then to each bot’s preparation on the setup page. Players record starting delivery destinations and remedies directly from the illustrated letters and recipe books, then review their choices before confirming.

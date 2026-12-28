@@ -81,7 +81,7 @@ Uma ação confirmada deve produzir uma única transição. Reconstruir a tela o
 
 - Widgets exibem dados e coletam entradas. Regras de movimento, sorteio e pontuação ficam fora dos widgets.
 - Classes de regras recebem dados explícitos e devolvem resultados; não dependem de `BuildContext` ou `setState`.
-- O estado digital registra o que o aplicativo precisa para produzir a próxima instrução, resolver as disputas e pedir as Rods: aprendizes e cidades, instrumentos e tipos, prestígio e ordem dos marcadores empatados, ações principais usadas, bancas, livros concluídos, cartas entregues, marcadores de conhecimento pendentes nas bancas ou obtidos pelos bots e condições de Rod já solicitadas. Os demais componentes e a disponibilidade das Rods permanecem no tabuleiro físico.
+- O estado digital registra o que o aplicativo precisa para produzir a próxima instrução, resolver as disputas e pedir as Rods: aprendizes e cidades, instrumentos e tipos, prestígio e ordem dos marcadores empatados, ações principais usadas, bancas, livros concluídos, cartas entregues, marcadores de conhecimento pendentes nas bancas ou obtidos pelos bots, condições de Rod já solicitadas, disponibilidade das Rods douradas e prateadas e suas retiradas por humanos ou bots. Os demais componentes permanecem no tabuleiro físico.
 - Valores do domínio, como locais e etapas, devem ter tipos próprios em vez de depender de textos exibidos na interface.
 - Componentes que fazem sorteios recebem uma fonte de aleatoriedade, permitindo testes com sequências reproduzíveis.
 

@@ -3,8 +3,8 @@ import 'dart:math';
 import 'package:boards_foundation/boards_foundation.dart';
 import 'package:flutter/foundation.dart';
 
-import '../../../../domain/setup/setup_state.dart';
-import '../../../../domain/game/active_game_repository.dart';
+import '/domain/game/active_game_repository.dart';
+import '/domain/setup/setup_state.dart';
 
 class SetupViewModel extends ChangeNotifier {
   SetupViewModel({this.random, this.repository}) {
@@ -32,6 +32,15 @@ class SetupViewModel extends ChangeNotifier {
   int get botCount => SetupRules.botCount(humans, choiceForTwo: botsForTwo);
   bool get colorsReady =>
       botColors.take(botCount).every((color) => color != null);
+
+  @override
+  void dispose() {
+    loadCommand.dispose();
+    drawCommand.dispose();
+    confirmCommand.dispose();
+    clearCommand.dispose();
+    super.dispose();
+  }
 
   AsyncResult<ActiveGameLoad> _load() async {
     final response =
@@ -168,14 +177,5 @@ class SetupViewModel extends ChangeNotifier {
     botColors.fillRange(0, botColors.length, null);
     notifyListeners();
     return const Success(unit);
-  }
-
-  @override
-  void dispose() {
-    loadCommand.dispose();
-    drawCommand.dispose();
-    confirmCommand.dispose();
-    clearCommand.dispose();
-    super.dispose();
   }
 }

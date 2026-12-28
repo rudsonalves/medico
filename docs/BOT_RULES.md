@@ -14,7 +14,7 @@ Este documento registra as decisões iniciais para os bots de Medico. As probabi
 
 ## Destino e movimento
 
-Para cada escolha de destino do bot, usar estes pesos:
+Como regra inicial, para cada escolha de destino do bot sem estratégia definida, usar estes pesos:
 
 | Destino | Peso |
 | --- | ---: |
@@ -22,6 +22,21 @@ Para cada escolha de destino do bot, usar estes pesos:
 | Uma cidade qualquer sorteada entre as cidades válidas, diferente da localização atual do bot | 60% |
 
 O destino não pode ser a cidade onde o barbeiro do bot já está, salvo se uma regra específica permitir isso. No sorteio dos 60%, qualquer outra cidade pode sair, inclusive a cidade do Medicus ou a cidade da carta. Se a cidade da carta coincidir com a localização atual do bot, sortear entre as outras cidades válidas. Se o bot não tiver carta de entrega, usar somente o sorteio entre cidades válidas.
+
+### Estratégia Entregador
+
+O Entregador busca a Rod de **seis cartas entregues**. Em cada escolha de destino, usa a probabilidade abaixo para seguir a cidade da carta atual. Caso contrário, sorteia uma cidade válida diferente da localização atual, como na regra geral; esse sorteio também pode resultar na cidade da carta. Contar como **desvio** somente a decisão de não seguir a carta, mesmo que o destino sorteado coincida com ela.
+
+| Rodadas da partida | Nenhum desvio | Um desvio | Dois desvios | Três desvios |
+| --- | ---: | ---: | ---: | ---: |
+| 8 | 6/8 | 7/8 | 8/8 | — |
+| 9 | 6/9 | 7/9 | 8/9 | 9/9 |
+
+O contador de desvios não é reduzido quando o bot segue a carta. Pelas probabilidades de 100%, não ocorre um terceiro desvio em oito rodadas nem um quarto em nove rodadas. Essas probabilidades orientam a escolha do destino; não garantem seis entregas. A entrega continua sujeita às regras da ação secundária e à disponibilidade de cartas. Se não houver carta atual, sortear uma cidade válida sem contar desvio.
+
+Depois de concluída a **sexta rodada**, se o Entregador ainda não tiver entregue seis cartas, consultar o registro de disponibilidade da Rod de cartas. Se nenhuma peça estiver disponível, abandonar esse objetivo e passar a sortear destinos válidos nas rodadas restantes. Não é necessário perguntar novamente ao jogador sobre a disponibilidade. O comportamento após completar seis entregas ainda será definido.
+
+As outras estratégias e a probabilidade de adoção de cada estratégia ainda serão definidas. A escolha de destino não deve exigir que o jogador examine ferramentas, bancas ou outras oportunidades nas cidades: o aplicativo usa apenas dados já registrados e sorteios.
 
 O caminho físico entre a cidade atual e o destino não é relevante para as decisões do bot. Ele obtém diretamente da reserva os remédios necessários às ações que executar, sem manter um inventário de remédios no aplicativo. Os remédios retirados são colocados nos espaços indicados dos livros ou da banca.
 
@@ -62,7 +77,7 @@ Para ocupar o tabuleiro, retirar componentes de circulação e verificar as Rods
 | Total de marcadores de conhecimento retirados pelo bot | Verificar a Rod de conhecimento; os efeitos dos marcadores não são usados. |
 | Ação principal executada no turno | Excluir a mesma ação caso o bot ganhe uma disputa naquela rodada. |
 
-O aplicativo **não registra as Rods obtidas pelos jogadores humanos nem a disponibilidade total**. Quando um bot cumpre uma condição, solicita a Rod correspondente. Os jogadores verificam as peças físicas: se houver uma Rod disponível, retiram a dourada antes da prateada. O aplicativo registra que aquele bot já satisfez e solicitou a condição, para não repetir o pedido. O bot consome a peça física, sem receber seus pontos de vitória.
+O aplicativo registra, para cada tipo de Rod, se as peças **dourada e prateada** ainda estão disponíveis. Registra também a retirada de Rods por jogadores humanos e bots, para manter esse estado atualizado. Ao cumprir uma condição, o bot solicita a Rod correspondente apenas uma vez. Se houver peça disponível, retira-se a dourada antes da prateada e o aplicativo registra a retirada; o bot consome a peça física sem receber seus pontos de vitória. A interface para registrar Rods retiradas por humanos deve exigir o mínimo de trabalho possível.
 
 | Condição para a Rod | Limiar do manual |
 | --- | ---: |
@@ -119,4 +134,6 @@ O peso de Buy Instruments depende das condições descritas. Ainda é preciso de
 - Definir o comportamento quando não houver espaço livre na banca ou livro aberto com espaço para o remédio garantido.
 - Definir o comportamento de Buy Instruments quando só existirem tipos já possuídos pelo bot e como escolher entre vários instrumentos de tipos novos.
 - Definir como o Medicus executará a ação principal adicional no aplicativo ao vencer uma disputa, já que o manual atribui esse benefício ao vencedor.
-- Definir a confirmação na interface após o pedido de uma Rod pelo bot, inclusive quando não houver nenhuma peça disponível.
+- Definir a confirmação na interface após o pedido de uma Rod pelo bot, inclusive quando não houver nenhuma peça disponível, e a forma simples de registrar Rods retiradas pelos humanos.
+- Definir as demais estratégias, suas probabilidades de adoção e o destino do Entregador após completar seis entregas.
+- Avaliar futuramente a contagem final dos pontos da partida no aplicativo; a ideia ainda não faz parte das regras dos bots.
