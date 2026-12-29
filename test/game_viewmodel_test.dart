@@ -485,6 +485,30 @@ void main() {
     );
   });
 
+  testWidgets('earlier remedy in the same turn remains visible in book', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: BookFillCue(
+            book: RecipeProgress(remedies: [Remedy.herbs, Remedy.leeches]),
+            bookIndex: 0,
+            slot: 1,
+            previousSlots: [0],
+          ),
+        ),
+      ),
+    );
+    final opacity = tester.widgetList<Opacity>(
+      find.descendant(
+        of: find.byType(RecipeBook),
+        matching: find.byType(Opacity),
+      ),
+    );
+    expect(opacity.map((widget) => widget.opacity), [1, 0.2]);
+  });
+
   testWidgets('market confirmation saves token and shows Rod without logs', (
     tester,
   ) async {

@@ -8,12 +8,14 @@ class BookFillCue extends StatelessWidget {
   final RecipeProgress book;
   final int bookIndex;
   final int slot;
+  final List<int> previousSlots;
 
   const BookFillCue({
     super.key,
     required this.book,
     required this.bookIndex,
     required this.slot,
+    this.previousSlots = const [],
   });
 
   @override
@@ -26,7 +28,7 @@ class BookFillCue extends StatelessWidget {
         const Icon(Icons.arrow_forward),
         RecipeBook(
           remedies: book.remedies,
-          filledSlots: book.filledSlots,
+          filledSlots: [...book.filledSlots, ...previousSlots],
           suggestedSlot: slot,
         ),
       ],

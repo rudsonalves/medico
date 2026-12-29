@@ -27,6 +27,13 @@ void main() {
     );
     expect(find.byType(DropdownButton<int>), findsNothing);
     expect(
+      find.descendant(
+        of: find.byType(InstrumentCollection),
+        matching: find.byType(GridView),
+      ),
+      findsOneWidget,
+    );
+    expect(
       find.byWidgetPredicate(
         (widget) =>
             widget is Image &&

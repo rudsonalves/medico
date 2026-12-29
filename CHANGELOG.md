@@ -1,5 +1,27 @@
 # Changelog
 
+## 2026/12/29 - app/gaming-03
+
+This update makes bot turns easier to follow by showing cumulative recipe book progress and presenting money collection as a brief status line. It also replaces the horizontally scrolling instrument collection with a seven-column grid.
+
+1. **`lib/ui/pages/game/widgets/book_fill_cue.dart` and `lib/ui/pages/game/widgets/bot_section.dart`**
+
+   * Updated each recipe book cue to combine previously filled slots with slots filled by earlier steps of the same turn in that book, while highlighting the current target slot.
+   * Replaced the icon and instruction block for the bot’s take-money action with a text line that names the bot and states the action.
+
+2. **`lib/ui/pages/game/widgets/instrument_collection.dart`**
+
+   * Replaced the horizontal scrolling row with a seven-column grid that sizes itself to its content and has no independent scrolling.
+   * Centered instrument icons and reserved a consistent area beneath each icon for prestige stars, preserving quantity badges and existing star placement rules.
+
+3. **`test/game_viewmodel_test.dart` and `test/instrument_choice_test.dart`**
+
+   * Added a widget test that verifies an earlier remedy remains fully visible while the next slot is shown as a suggestion.
+   * Extended the instrument-choice widget test to verify that the instrument collection renders a grid.
+
+### Conclusion
+
+The game UI now communicates progress within a bot turn and fits the instrument collection into the surrounding layout without horizontal scrolling.
 ## 2026/12/29 - app/gaming-02
 
 Refined the bot turn and end-of-round flows. The game now calculates prestige from recipe books and instruments, tracks the Medicus across rounds, and lets players correct market completion during a turn. The game and setup screens were updated to reflect these rules.

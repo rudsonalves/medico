@@ -211,11 +211,15 @@ class BotSection extends StatelessWidget {
             description:
                 'Pegue o remédio indicado e coloque no espaço destacado.',
           ),
-        for (final (bookIndex, slot) in plan.bookSlots)
+        for (var cueIndex = 0; cueIndex < plan.bookSlots.length; cueIndex++)
           BookFillCue(
-            book: bot.books[bookIndex],
-            bookIndex: bookIndex,
-            slot: slot,
+            book: bot.books[plan.bookSlots[cueIndex].$1],
+            bookIndex: plan.bookSlots[cueIndex].$1,
+            slot: plan.bookSlots[cueIndex].$2,
+            previousSlots: [
+              for (final prior in plan.bookSlots.take(cueIndex))
+                if (prior.$1 == plan.bookSlots[cueIndex].$1) prior.$2,
+            ],
           ),
         if (plan.bookSlots.isNotEmpty) const Divider(),
         if (needsNewLetter) ...[
@@ -249,14 +253,20 @@ class BotSection extends StatelessWidget {
           RecipeBook(remedies: bot.books[bookIndex].remedies),
           Text('Livro concluído: +${bot.books[bookIndex].prestige} prestígio.'),
         ],
-        BotActionInstruction(
-          title: _actionLabel(plan.mainAction),
-          description: _actionDescription(plan.mainAction),
-          icon: MainActionIcon(
-            action: plan.mainAction,
-            barberAsset: barberAsset,
+        if (plan.mainAction == BotMainAction.takeMoney)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Text('$botName pega dinheiro.'),
+          )
+        else
+          BotActionInstruction(
+            title: _actionLabel(plan.mainAction),
+            description: _actionDescription(plan.mainAction),
+            icon: MainActionIcon(
+              action: plan.mainAction,
+              barberAsset: barberAsset,
+            ),
           ),
-        ),
         if (plan.mainAction == BotMainAction.buyInstruments) ...[
           InstrumentCollection(
             instruments: [
