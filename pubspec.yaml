@@ -40,3 +40,8 @@ flutter:
     - assets/letters/
     - assets/recipe_books/
     - assets/remedies/
+    - assets/instruments/
+    - assets/favor_cards/
+    - assets/knowledge_markers/
+    - assets/market_stalls/
+    - assets/rods_of_asclepius/

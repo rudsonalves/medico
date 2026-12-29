@@ -5,11 +5,15 @@ import '/domain/setup/setup_state.dart';
 class RecipeBook extends StatelessWidget {
   final List<Remedy?> remedies;
   final ValueChanged<int>? onSelectRemedy;
+  final List<int>? filledSlots;
+  final int? suggestedSlot;
 
   const RecipeBook({
     super.key,
     required this.remedies,
     this.onSelectRemedy,
+    this.filledSlots,
+    this.suggestedSlot,
   });
 
   @override
@@ -32,13 +36,27 @@ class RecipeBook extends StatelessWidget {
             Positioned(
               left: 15,
               top: 18,
-              child: Image.asset(first.asset, width: 34, height: 34),
+              child: Opacity(
+                opacity: suggestedSlot == 0
+                    ? 0.2
+                    : filledSlots != null && !filledSlots!.contains(0)
+                    ? 0
+                    : 1,
+                child: Image.asset(first.asset, width: 34, height: 34),
+              ),
             ),
           if (second != null)
             Positioned(
               left: 81,
               top: 18,
-              child: Image.asset(second.asset, width: 34, height: 34),
+              child: Opacity(
+                opacity: suggestedSlot == 1
+                    ? 0.2
+                    : filledSlots != null && !filledSlots!.contains(1)
+                    ? 0
+                    : 1,
+                child: Image.asset(second.asset, width: 34, height: 34),
+              ),
             ),
           if (first != null && second != null)
             for (var index = 0; index < stars; index++)

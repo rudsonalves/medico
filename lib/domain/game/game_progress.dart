@@ -1,5 +1,6 @@
 import '../setup/setup_state.dart';
 import 'bot_progress.dart';
+import 'bot_destination_decision.dart';
 import 'bot_turn_plan.dart';
 import 'game_phase.dart';
 import 'rod_kind.dart';
@@ -20,7 +21,10 @@ class GameProgress {
   final Map<RodKind, RodSupply> rods;
   final List<String> logs;
   final BotTurnPlan? pendingTurn;
+  final BotDestinationDecision? pendingDestination;
+  final bool pendingExtra;
   final List<int> disputedBots;
+  final List<int> completedBots;
   final List<City> knowledgeCities;
 
   const GameProgress({
@@ -31,7 +35,10 @@ class GameProgress {
     required this.rods,
     required this.logs,
     this.pendingTurn,
+    this.pendingDestination,
+    this.pendingExtra = false,
     this.disputedBots = const [],
+    this.completedBots = const [],
     this.knowledgeCities = const [],
   });
 
@@ -44,7 +51,11 @@ class GameProgress {
     List<String>? logs,
     BotTurnPlan? pendingTurn,
     bool clearPendingTurn = false,
+    BotDestinationDecision? pendingDestination,
+    bool clearPendingDestination = false,
+    bool? pendingExtra,
     List<int>? disputedBots,
+    List<int>? completedBots,
     List<City>? knowledgeCities,
   }) => GameProgress(
     round: round ?? this.round,
@@ -54,7 +65,12 @@ class GameProgress {
     rods: rods ?? this.rods,
     logs: logs ?? this.logs,
     pendingTurn: clearPendingTurn ? null : pendingTurn ?? this.pendingTurn,
+    pendingDestination: clearPendingDestination
+        ? null
+        : pendingDestination ?? this.pendingDestination,
+    pendingExtra: pendingExtra ?? this.pendingExtra,
     disputedBots: disputedBots ?? this.disputedBots,
+    completedBots: completedBots ?? this.completedBots,
     knowledgeCities: knowledgeCities ?? this.knowledgeCities,
   );
 

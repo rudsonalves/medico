@@ -1,5 +1,46 @@
 # Changelog
 
+## 2026/12/28 - app/gaming-01
+
+Reworked the match flow around the physical board. Players can activate bots in either order after the Medicus opens the round, confirm what is present in the destination city, and proceed directly to disputes after the final bot. The game screen now uses component artwork to guide physical actions and saves decisions and confirmations as play progresses.
+
+1. **`lib/domain/game/`**
+
+   * Track which bots have completed their regular turn, prevent repeat activation within a round, and reset the completion list when the next round starts. Remove the human-turn confirmation and human Rod withdrawal commands.
+   * Save the destination before asking whether another barber or the Medicus is present. Use that answer to weight instrument purchases during regular turns, dispute actions, and rerolls. Dispute actions exclude the bot’s regular main action.
+   * Give movement a 70% chance to place one remedy from the game supply into the leftmost available market slot. Use the same placement when the secondary action falls back to the market. Track occupied slots in the bot’s two-slot reserve separately.
+   * Require an explicit market response before advancing. A positive response immediately increments the market count and records the available market Rod at five completed markets, with gold taken before silver. Both responses are saved and can only be applied once.
+   * Require the next letter’s destination and both remedy symbols for a new book when applicable. Keep the option to skip a book placement when its remedy is unavailable. Reject instrument types the bot already owns and allow an optional second distinct instrument only when the purchase weight is 60.
+
+2. **`lib/data/services/game/`**
+
+   * Bump the match snapshot to version 7 while retaining support for earlier versions. Persist completed bots, pending destinations and dispute actions, reserve occupancy, figure presence, and market responses and Rod awards.
+   * Migrate the former human-confirmation phase to disputes and infer completed bots and market placement state from older snapshots. Validate reserve capacity, bot indices, and pending-phase consistency when restoring a match.
+
+3. **`lib/ui/pages/game/`**
+
+   * Add portrait buttons for available bots and show the Medicus movement and two-prestige instruction from round two. The advance button can save the current turn and start the remaining bot in one command, or open disputes after the last bot.
+   * Add visual cues for movement, recipe placement, and main actions, along with yes/no controls for figure presence and market completion. Show one market instruction when movement and the secondary action overlap. On confirmation, show the updated count and prompt the player to collect the token and any awarded market Rod.
+   * Reuse the setup selectors for letters and recipe books, add an illustrated picker for missing instrument types, and keep advancement disabled until all required inputs are supplied. Use bot portraits, city flags, and the knowledge marker in dispute controls.
+   * Remove the standalone remedy selector, human Rod controls, and on-screen history. Keep technical logs in saved progress and print the latest entry in debug builds after a successful save.
+
+4. **`lib/ui/components/recipe_book.dart` and `pubspec.yaml`**
+
+   * Extend `RecipeBook` to show filled slots and render the suggested remedy at 20% opacity. Register the instrument, favor card, knowledge marker, market stall, and Rod artwork directories as Flutter assets.
+
+5. **`docs/` and UI guidance**
+
+   * Update the bot rules for round order, market placement and confirmation, letter and book replacement, instrument collection, and bot Rod claims. Update the start-of-game backlog and checklist to remove human Rod tracking from the current scope.
+   * Document the use of physical component artwork, semantic labels, shared setup selectors, and technical logs in the game UI.
+
+6. **`test/`**
+
+   * Expand domain and snapshot coverage for reverse bot order, legacy phase restoration, figure-dependent instrument weights, the 70% market boundary, reserve handling, and market responses that persist without being counted twice.
+   * Update view-model and widget coverage for save failures and retries, bot selection and handoff, dispute entry, required-input gating, recipe cues, and market token and Rod instructions.
+
+### Conclusion
+
+The match flow now guides players from the Medicus opening through bot turns and disputes with prompts tied to the physical components on the board. Saved matches resume at the pending decision or action without replaying completed turns or applying a market confirmation again.
 ## 2026/12/28 - app/setup-11
 
 Bot turns now guide players through collecting and selling remedies from a physical reserve. The app saves the 70% roll for an additional pickup and records completed market stalls for Rod tracking.

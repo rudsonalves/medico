@@ -71,6 +71,9 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Rodada 1 de 9'), findsOneWidget);
-    expect(find.textContaining('Medicus abre a rodada'), findsOneWidget);
+    expect(find.textContaining('Mova o Medicus'), findsNothing);
+    expect(find.byKey(const ValueKey('start-bot-0')), findsOneWidget);
+    expect(find.text('Rod humana'), findsNothing);
+    expect(find.text('Selecione a condição'), findsNothing);
   });
 }

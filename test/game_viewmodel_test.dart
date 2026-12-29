@@ -5,9 +5,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:medico/domain/repositories/game/active_game_repository.dart';
 import 'package:medico/domain/game/game_progress.dart';
+import 'package:medico/domain/game/bot_action_rules.dart';
 import 'package:medico/domain/setup/setup_state.dart';
 import 'package:medico/ui/pages/game/game_page.dart';
 import 'package:medico/ui/pages/game/viewmodel/game_viewmodel.dart';
+import 'package:medico/ui/pages/game/widgets/bot_movement.dart';
+import 'package:medico/ui/pages/game/widgets/book_fill_cue.dart';
+import 'package:medico/ui/components/recipe_book.dart';
 
 class MemoryRepository implements ActiveGameRepository {
   InitialGameState? saved;
@@ -58,18 +62,18 @@ void main() {
         random: Random(4),
       );
       await model.actionCommand.execute(
-        const GameIntent(GameIntentType.finishMedicus),
+        const GameIntent(GameIntentType.startBot, botIndex: 0),
       );
       expect(model.actionCommand.isFailure, isTrue);
       expect(model.progress.phase, GamePhase.medicus);
       repository.fail = false;
       await model.actionCommand.execute(
-        const GameIntent(GameIntentType.finishMedicus),
+        const GameIntent(GameIntentType.startBot, botIndex: 0),
       );
       expect(model.progress.phase, GamePhase.bot);
       expect(
         repository.saved!.progress!.logs
-            .where((entry) => entry.contains('Medicus concluiu'))
+            .where((entry) => entry.contains('bot 1 acionado'))
             .length,
         1,
       );
@@ -92,13 +96,380 @@ void main() {
         ),
       ),
     );
-    expect(find.textContaining('Medicus abre a rodada'), findsOneWidget);
-    await tester.tap(find.text('Medicus concluiu'));
+    expect(find.textContaining('Mova o Medicus'), findsNothing);
+    expect(find.text('Medicus concluiu'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('start-bot-0')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Bot 1 · Arven'), findsOneWidget);
-    await tester.tap(find.text('Sortear ações do bot'));
+    expect(find.text('Arven'), findsOneWidget);
+    expect(repository.saved!.progress!.pendingDestination, isNotNull);
+    expect(repository.saved!.progress!.pendingTurn, isNull);
+    final movement = find.byType(BotMovement);
+    expect(movement, findsOneWidget);
+    final destination =
+        repository.saved!.progress!.pendingDestination!.destination;
+    expect(
+      find.descendant(
+        of: movement,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is Image &&
+              widget.image is AssetImage &&
+              (widget.image as AssetImage).assetName == destination.flagAsset,
+        ),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Presença na cidade'), findsOneWidget);
+    expect(find.text('Mercado'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('other-figure-no')));
     await tester.pumpAndSettle();
     expect(repository.saved!.progress!.pendingTurn, isNotNull);
-    expect(find.textContaining('Mova o barbeiro'), findsOneWidget);
+    expect(find.text('Mercado'), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.text('Mercado')).style?.fontWeight,
+      FontWeight.bold,
+    );
+    expect(
+      find.text(
+        'Colete um remédio da reserva do jogo e o coloque no espaço disponível mais a esquerda do mercado.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Pegue um remédio e coloque no mercado.'), findsNothing);
+    expect(find.textContaining('×2'), findsNothing);
+    expect(find.text('Entrega de carta'), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.text('Entrega de carta')).style?.fontWeight,
+      FontWeight.bold,
+    );
+    expect(
+      find.text('Pegue a próxima carta e informe seu destino abaixo.'),
+      findsOneWidget,
+    );
+    expect(find.text('Não há nova carta disponível'), findsNothing);
+    expect(find.byType(RecipeBook), findsWidgets);
+    expect(
+      find.text(
+        'Pegue o próximo livro disponível e declare os remédios abaixo.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const ValueKey('advance-bot')))
+          .onPressed,
+      isNull,
+    );
+    await tester.ensureVisible(find.byKey(const ValueKey('market-no')));
+    await tester.tap(find.byKey(const ValueKey('market-no')));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const ValueKey('advance-bot')))
+          .onPressed,
+      isNull,
+    );
+    await tester.ensureVisible(find.byKey(const ValueKey('letter-banner')));
+    await tester.tap(find.byKey(const ValueKey('letter-banner')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('letter-0-4')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('book-remedy-0')).last,
+    );
+    await tester.tap(find.byKey(const ValueKey('book-remedy-0')).last);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('remedy-0-0-herbs')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('remedy-0-0-herbs')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('book-remedy-1')).last,
+    );
+    await tester.tap(find.byKey(const ValueKey('book-remedy-1')).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('remedy-0-1-leeches')));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const ValueKey('advance-bot')))
+          .onPressed,
+      isNotNull,
+    );
+  });
+
+  testWidgets('Medicus movement instruction appears from round two', (
+    tester,
+  ) async {
+    final progress = GameProgress.start(prepared).copyWith(round: 2);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: GamePage(
+          createViewmodel: () => GameViewModel(
+            prepared.withProgress(progress),
+            repository: MemoryRepository(),
+            random: Random(4),
+          ),
+        ),
+      ),
+    );
+    expect(
+      find.text(
+        'Mova o Medicus para a próxima cidade e acrescente 2 de prestígio ao seu marcador.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('two bot portraits can start either bot', (tester) async {
+    final twoBots = prepared.withBots([
+      ...prepared.bots,
+      const BotSetup(
+        name: 'Belina',
+        color: BarberColor.green,
+        city: City(4),
+        strategy: BotStrategy.standard,
+        deliveryDestination: City(5),
+        recipeRemedies: [Remedy.herbs, Remedy.leeches],
+      ),
+    ]);
+    final repository = MemoryRepository();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: GamePage(
+          createViewmodel: () => GameViewModel(
+            twoBots.withProgress(GameProgress.start(twoBots)),
+            repository: repository,
+            random: Random(4),
+          ),
+        ),
+      ),
+    );
+    expect(find.byKey(const ValueKey('start-bot-0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('start-bot-1')), findsOneWidget);
+    expect(find.textContaining('Bot 1'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('start-bot-1')));
+    await tester.pumpAndSettle();
+    expect(repository.saved!.progress!.botIndex, 1);
+    expect(repository.saved!.progress!.pendingDestination, isNotNull);
+    expect(find.text('Belina'), findsOneWidget);
+  });
+
+  testWidgets('advance button saves current action and starts remaining bot', (
+    tester,
+  ) async {
+    final twoBots = prepared.withBots([
+      ...prepared.bots,
+      const BotSetup(
+        name: 'Belina',
+        color: BarberColor.green,
+        city: City(4),
+        strategy: BotStrategy.standard,
+        deliveryDestination: City(5),
+        recipeRemedies: [Remedy.herbs, Remedy.leeches],
+      ),
+    ]);
+    final start = GameProgress.start(twoBots);
+    final progress = start.copyWith(
+      phase: GamePhase.bot,
+      botIndex: 1,
+      bots: [
+        start.bots.first,
+        start.bots.last.copyWith(
+          books: [
+            ...start.bots.last.books,
+            const RecipeProgress(remedies: [Remedy.herbs, Remedy.leeches]),
+          ],
+        ),
+      ],
+      pendingTurn: const BotTurnPlan(
+        destination: City(6),
+        followedLetter: false,
+        deviated: false,
+        followNumerator: 4,
+        followDenominator: 10,
+        bookSlots: [],
+        mainAction: BotMainAction.takeMoney,
+        actionWeights: {BotMainAction.takeMoney: 10},
+        actionRoll: 0,
+        marketSale: true,
+        marketAnswered: true,
+      ),
+    );
+    final repository = MemoryRepository();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: GamePage(
+          createViewmodel: () => GameViewModel(
+            twoBots.withProgress(progress),
+            repository: repository,
+            random: Random(4),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Confirmar ações do bot'), findsNothing);
+    expect(find.text('Mercado'), findsOneWidget);
+    expect(
+      find.text(
+        'Colete um remédio da reserva do jogo e o coloque no espaço disponível mais a esquerda do mercado.',
+      ),
+      findsOneWidget,
+    );
+    await tester.ensureVisible(find.byKey(const ValueKey('advance-bot')));
+    await tester.tap(find.byKey(const ValueKey('advance-bot')));
+    await tester.pumpAndSettle();
+    expect(repository.saved!.progress!.phase, GamePhase.bot);
+    expect(repository.saved!.progress!.botIndex, 0);
+    expect(repository.saved!.progress!.completedBots, [1]);
+    expect(repository.saved!.progress!.pendingDestination, isNotNull);
+  });
+
+  testWidgets('last bot advances to disputes without a human turn prompt', (
+    tester,
+  ) async {
+    final start = GameProgress.start(prepared);
+    final progress = start.copyWith(
+      phase: GamePhase.bot,
+      bots: [
+        start.bots.single.copyWith(
+          books: [
+            ...start.bots.single.books,
+            const RecipeProgress(remedies: [Remedy.herbs, Remedy.leeches]),
+          ],
+        ),
+      ],
+      pendingTurn: const BotTurnPlan(
+        destination: City(6),
+        followedLetter: false,
+        deviated: false,
+        followNumerator: 4,
+        followDenominator: 10,
+        bookSlots: [],
+        mainAction: BotMainAction.takeMoney,
+        actionWeights: {BotMainAction.takeMoney: 10},
+        actionRoll: 0,
+      ),
+    );
+    final repository = MemoryRepository();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: GamePage(
+          createViewmodel: () => GameViewModel(
+            prepared.withProgress(progress),
+            repository: repository,
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Próxima rodada'), findsOneWidget);
+    expect(find.text('Turnos humanos concluídos'), findsNothing);
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const ValueKey('advance-bot')))
+          .onPressed,
+      isNull,
+    );
+    await tester.ensureVisible(find.byKey(const ValueKey('market-no')));
+    await tester.tap(find.byKey(const ValueKey('market-no')));
+    await tester.pumpAndSettle();
+    expect(repository.saved!.progress!.pendingTurn!.marketAnswered, isTrue);
+    expect(repository.saved!.progress!.bots.single.marketStalls, 0);
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const ValueKey('advance-bot')))
+          .onPressed,
+      isNotNull,
+    );
+    await tester.ensureVisible(find.byKey(const ValueKey('advance-bot')));
+    await tester.tap(find.byKey(const ValueKey('advance-bot')));
+    await tester.pumpAndSettle();
+    expect(repository.saved!.progress!.phase, GamePhase.disputes);
+    expect(find.text('Turnos humanos concluídos'), findsNothing);
+  });
+
+  testWidgets('missing book remedy is shown with 80 percent transparency', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: BookFillCue(
+            book: RecipeProgress(remedies: [Remedy.herbs, Remedy.leeches]),
+            bookIndex: 0,
+            slot: 1,
+          ),
+        ),
+      ),
+    );
+    final book = find.byType(RecipeBook);
+    expect(
+      find.descendant(
+        of: book,
+        matching: find.byWidgetPredicate(
+          (widget) => widget is Opacity && widget.opacity == 0.2,
+        ),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('market confirmation saves token and shows Rod without logs', (
+    tester,
+  ) async {
+    final start = GameProgress.start(prepared);
+    final progress = start.copyWith(
+      phase: GamePhase.bot,
+      bots: [
+        start.bots.single.copyWith(
+          marketStalls: 4,
+          letterDestination: const City(4),
+        ),
+      ],
+      pendingTurn: const BotTurnPlan(
+        destination: City(4),
+        followedLetter: false,
+        deviated: false,
+        followNumerator: 4,
+        followDenominator: 10,
+        bookSlots: [],
+        mainAction: BotMainAction.takeMoney,
+        actionWeights: {BotMainAction.takeMoney: 10},
+        actionRoll: 0,
+        reservePickup: true,
+        marketSale: true,
+        salePickupRoll: 10,
+      ),
+    );
+    final repository = MemoryRepository();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: GamePage(
+          createViewmodel: () => GameViewModel(
+            prepared.withProgress(progress),
+            repository: repository,
+          ),
+        ),
+      ),
+    );
+    expect(find.textContaining('70%'), findsNothing);
+    expect(find.text('Mostrar histórico completo'), findsNothing);
+    expect(find.text('Entrega de carta'), findsOneWidget);
+    expect(
+      find.text(
+        'Pegue o próximo livro disponível e declare os remédios abaixo.',
+      ),
+      findsOneWidget,
+    );
+    await tester.ensureVisible(find.byKey(const ValueKey('market-yes')));
+    await tester.tap(find.byKey(const ValueKey('market-yes')));
+    await tester.pumpAndSettle();
+    expect(repository.saved!.progress!.bots.single.marketStalls, 5);
+    expect(find.text('O mercado foi completado?'), findsNothing);
+    expect(find.textContaining('Recolha o token do mercado'), findsOneWidget);
+    expect(
+      find.textContaining('Mercados atendidos pelo bot: 5'),
+      findsOneWidget,
+    );
+    expect(find.text('Recolha a Rod de bancas.'), findsOneWidget);
   });
 }

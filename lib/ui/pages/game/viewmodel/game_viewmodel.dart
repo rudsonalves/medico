@@ -9,16 +9,18 @@ import '/domain/game/game_progress.dart';
 import '/domain/setup/setup_state.dart';
 
 enum GameIntentType {
-  finishMedicus,
+  startBot,
   planBot,
+  resolveBot,
   completeBot,
+  completeBotAndStartNext,
+  confirmMarketStall,
+  declineMarketStall,
   rejectAction,
   skipBookFill,
-  finishHumans,
   planExtra,
   medicusWon,
   finishDisputes,
-  takeHumanRod,
 }
 
 class GameIntent {
@@ -26,14 +28,14 @@ class GameIntent {
   final BotTurnInput? input;
   final int? botIndex;
   final City? city;
-  final RodKind? rod;
+  final bool? otherFigurePresent;
 
   const GameIntent(
     this.type, {
     this.input,
     this.botIndex,
     this.city,
-    this.rod,
+    this.otherFigurePresent,
   });
 }
 
@@ -62,6 +64,8 @@ class GameViewModel extends ChangeNotifier {
       progress.pendingTurn != null && GameFlow.needsNewLetter(progress);
   bool get needsNewBook =>
       progress.pendingTurn != null && GameFlow.needsNewBook(progress);
+  bool get needsMarketAnswer =>
+      progress.pendingTurn != null && GameFlow.needsMarketAnswer(progress);
   bool get completesBook =>
       progress.pendingTurn != null && GameFlow.completesBook(progress);
   List<int> get completedBookIndices => progress.pendingTurn == null
@@ -101,36 +105,57 @@ class GameViewModel extends ChangeNotifier {
       final state = progress;
       final game = this.game;
       final next = switch (intent.type) {
-        GameIntentType.finishMedicus => GameFlow.finishMedicus(state),
-        GameIntentType.planBot => GameFlow.planBot(game, state, _random),
+        GameIntentType.startBot => GameFlow.prepareBot(
+          game,
+          GameFlow.startBot(state, intent.botIndex!),
+          _random,
+        ),
+        GameIntentType.planBot => GameFlow.prepareBot(game, state, _random),
+        GameIntentType.resolveBot => GameFlow.planBot(
+          game,
+          state,
+          _random,
+          intent.otherFigurePresent!,
+        ),
         GameIntentType.completeBot => GameFlow.completeBot(
           game,
           state,
           intent.input!,
         ),
+        GameIntentType.completeBotAndStartNext => GameFlow.prepareBot(
+          game,
+          GameFlow.startBot(
+            GameFlow.completeBot(game, state, intent.input!),
+            intent.botIndex!,
+          ),
+          _random,
+        ),
+        GameIntentType.confirmMarketStall => GameFlow.confirmMarketStall(
+          game,
+          state,
+        ),
+        GameIntentType.declineMarketStall => GameFlow.declineMarketStall(state),
         GameIntentType.rejectAction => GameFlow.rejectAction(
           game,
           state,
           _random,
         ),
         GameIntentType.skipBookFill => GameFlow.skipBookFill(state),
-        GameIntentType.finishHumans => GameFlow.finishHumans(state),
-        GameIntentType.planExtra => GameFlow.planExtra(
+        GameIntentType.planExtra => GameFlow.prepareExtra(
           game,
           state,
           intent.botIndex!,
-          _random,
         ),
         GameIntentType.medicusWon => GameFlow.medicusWon(state, intent.city!),
         GameIntentType.finishDisputes => GameFlow.finishDisputes(game, state),
-        GameIntentType.takeHumanRod => GameFlow.takeHumanRod(
-          state,
-          intent.rod!,
-        ),
       };
       final updated = game.withProgress(next);
       final saved = await repository.save(updated);
       if (saved.isFailure) return Failure(saved.error!);
+      assert(() {
+        debugPrint(next.logs.last);
+        return true;
+      }());
       _game = updated;
       notifyListeners();
       return Success(updated);

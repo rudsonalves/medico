@@ -24,11 +24,14 @@ class CityChoice extends StatelessWidget {
       Expanded(child: Text(label)),
       DropdownButton<City>(
         value: value,
-        hint: const Text('Cidade'),
+        hint: const Icon(Icons.location_city),
         items: [
           for (final city in cities)
             if (city != excluded)
-              DropdownMenuItem(value: city, child: Text('${city.number}')),
+              DropdownMenuItem(
+                value: city,
+                child: Image.asset(city.flagAsset, width: 40, height: 40),
+              ),
         ],
         onChanged: enabled ? onChanged : null,
       ),

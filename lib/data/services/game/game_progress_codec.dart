@@ -1,4 +1,5 @@
 import '../../../domain/game/bot_action_rules.dart';
+import '../../../domain/game/bot_destination_decision.dart';
 import '../../../domain/game/game_progress.dart';
 import '../../../domain/setup/setup_state.dart';
 
@@ -28,6 +29,7 @@ class GameProgressCodec {
           'deviations': bot.deviations,
           'knowledge': bot.knowledge,
           'marketStalls': bot.marketStalls,
+          'saleRemedies': bot.saleRemedies,
           'completedBooks': bot.completedBooks,
           'bookMisses': bot.bookMisses,
           'claimedRods': [for (final rod in bot.claimedRods) rod.name],
@@ -43,7 +45,18 @@ class GameProgressCodec {
     },
     'logs': value.logs,
     'disputedBots': value.disputedBots,
+    'completedBots': value.completedBots,
     'knowledgeCities': [for (final city in value.knowledgeCities) city.number],
+    'pendingDestination': value.pendingDestination == null
+        ? null
+        : {
+            'destination': value.pendingDestination!.destination.number,
+            'followedLetter': value.pendingDestination!.followedLetter,
+            'deviated': value.pendingDestination!.deviated,
+            'followNumerator': value.pendingDestination!.followNumerator,
+            'followDenominator': value.pendingDestination!.followDenominator,
+          },
+    'pendingExtra': value.pendingExtra,
     'pendingTurn': value.pendingTurn == null
         ? null
         : {
@@ -63,12 +76,17 @@ class GameProgressCodec {
             },
             'actionRoll': value.pendingTurn!.actionRoll,
             'extra': value.pendingTurn!.extra,
+            'otherFigurePresent': value.pendingTurn!.otherFigurePresent,
             'rejectedActions': [
               for (final action in value.pendingTurn!.rejectedActions)
                 action.name,
             ],
-            'prepareSaleRemedy': value.pendingTurn!.prepareSaleRemedy,
+            'reservePickup': value.pendingTurn!.reservePickup,
+            'marketSale': value.pendingTurn!.marketSale,
             'salePickupRoll': value.pendingTurn!.salePickupRoll,
+            'marketRecorded': value.pendingTurn!.marketRecorded,
+            'marketAnswered': value.pendingTurn!.marketAnswered,
+            'marketRodGold': value.pendingTurn!.marketRodGold,
           },
   };
 
@@ -114,6 +132,7 @@ class GameProgressCodec {
             deviations: bot['deviations'] as int,
             knowledge: bot['knowledge'] as int,
             marketStalls: bot['marketStalls'] as int,
+            saleRemedies: bot['saleRemedies'] as int? ?? 0,
             completedBooks: bot['completedBooks'] as int,
             bookMisses: bot['bookMisses'] as int,
             claimedRods: [
@@ -135,9 +154,30 @@ class GameProgressCodec {
           ),
       };
       final rawTurn = data['pendingTurn'];
+      final rawDestination = data['pendingDestination'];
+      BotDestinationDecision? pendingDestination;
+      if (rawDestination != null) {
+        final pending = rawDestination as Map<String, dynamic>;
+        pendingDestination = BotDestinationDecision(
+          destination: city(pending['destination']),
+          followedLetter: pending['followedLetter'] as bool,
+          deviated: pending['deviated'] as bool,
+          followNumerator: pending['followNumerator'] as int,
+          followDenominator: pending['followDenominator'] as int,
+        );
+      }
       BotTurnPlan? plan;
       if (rawTurn != null) {
         final turn = rawTurn as Map<String, dynamic>;
+        final oldPickupCount =
+            turn['salePickupCount'] as int? ??
+            ((turn['extra'] as bool? ?? false)
+                ? 0
+                : 1 + ((turn['prepareSaleRemedy'] as bool? ?? false) ? 1 : 0));
+        final botIndex = data['botIndex'] as int;
+        final reservePickup =
+            turn['reservePickup'] as bool? ??
+            (oldPickupCount > 0 && bots[botIndex].saleRemedies == 0);
         plan = BotTurnPlan(
           destination: city(turn['destination']),
           followedLetter: turn['followedLetter'] as bool,
@@ -156,37 +196,76 @@ class GameProgressCodec {
           },
           actionRoll: turn['actionRoll'] as int,
           extra: turn['extra'] as bool? ?? false,
+          otherFigurePresent: turn['otherFigurePresent'] as bool? ?? false,
           rejectedActions: [
             for (final name in turn['rejectedActions'] as List? ?? const [])
               named(BotMainAction.values, name),
           ],
-          prepareSaleRemedy: turn['prepareSaleRemedy'] as bool? ?? false,
+          reservePickup: reservePickup,
+          marketSale:
+              turn['marketSale'] as bool? ??
+              (oldPickupCount > (reservePickup ? 1 : 0)),
           salePickupRoll: turn['salePickupRoll'] as int?,
+          marketRecorded: turn['marketRecorded'] as bool? ?? false,
+          marketAnswered:
+              turn['marketAnswered'] as bool? ??
+              (turn['marketRecorded'] as bool? ?? false),
+          marketRodGold: turn['marketRodGold'] as bool?,
         );
       }
+      final phase = named(GamePhase.values, data['phase']);
       final result = GameProgress(
         round: data['round'] as int,
-        phase: named(GamePhase.values, data['phase']),
+        phase: phase == GamePhase.humans ? GamePhase.disputes : phase,
         botIndex: data['botIndex'] as int,
         bots: List.unmodifiable(bots),
         rods: Map.unmodifiable(rods),
         logs: List<String>.unmodifiable((data['logs'] as List).cast<String>()),
         pendingTurn: plan,
+        pendingDestination: pendingDestination,
+        pendingExtra: data['pendingExtra'] as bool? ?? false,
         disputedBots: [
           for (final index in data['disputedBots'] as List? ?? const [])
             index as int,
         ],
+        completedBots: data['completedBots'] == null
+            ? [
+                if (phase == GamePhase.bot && plan?.extra != true)
+                  for (
+                    var index = 0;
+                    index < (data['botIndex'] as int);
+                    index++
+                  )
+                    index,
+                if (phase == GamePhase.humans ||
+                    phase == GamePhase.disputes ||
+                    plan?.extra == true)
+                  for (var index = 0; index < botCount; index++) index,
+              ]
+            : [
+                for (final index in data['completedBots'] as List) index as int,
+              ],
         knowledgeCities: [
           for (final number in data['knowledgeCities'] as List? ?? const [])
             city(number),
         ],
       );
       if (bots.length != botCount ||
+          bots.any((bot) => bot.saleRemedies < 0 || bot.saleRemedies > 2) ||
           result.round < 1 ||
           result.round > roundCount ||
           result.botIndex < 0 ||
           result.botIndex >= botCount ||
-          (result.phase != GamePhase.bot && plan != null)) {
+          (plan != null &&
+              bots[result.botIndex].saleRemedies +
+                      (plan.reservePickup ? 1 : 0) >
+                  2) ||
+          result.completedBots.toSet().length != result.completedBots.length ||
+          result.completedBots.any((index) => index < 0 || index >= botCount) ||
+          (result.phase != GamePhase.bot && plan != null) ||
+          (result.phase != GamePhase.bot && pendingDestination != null) ||
+          (pendingDestination != null && plan != null) ||
+          (result.pendingExtra && pendingDestination == null)) {
         throw const FormatException('Rodada inválida.');
       }
       return result;

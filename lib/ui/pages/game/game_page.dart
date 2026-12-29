@@ -7,8 +7,8 @@ import '/domain/game/game_progress.dart';
 import '/domain/setup/setup_state.dart';
 import 'viewmodel/game_viewmodel.dart';
 import 'widgets/bot_section.dart';
+import 'widgets/bot_start_buttons.dart';
 import 'widgets/dispute_section.dart';
-import 'widgets/rod_section.dart';
 
 class GamePage extends StatefulWidget {
   final GameViewModel Function() createViewmodel;
@@ -33,13 +33,8 @@ class _GamePageState extends State<GamePage> {
   int? _instrument;
   int? _secondInstrument;
   final Map<int, int> _bookPrestige = {};
-  bool _marketCompleted = false;
-  bool _letterUnavailable = false;
-  bool _bookUnavailable = false;
-  RodKind? _humanRod;
   City? _medicusWinCity;
   bool _confirmingRestart = false;
-  bool _showAllLogs = false;
 
   @override
   void initState() {
@@ -73,39 +68,47 @@ class _GamePageState extends State<GamePage> {
         _lastBotIndex == progress.botIndex) {
       return;
     }
+    final previousTurn = _lastPendingTurn;
+    final previousPhase = _lastPhase;
+    final previousBotIndex = _lastBotIndex;
     _lastPendingTurn = progress.pendingTurn;
     _lastPhase = progress.phase;
     _lastBotIndex = progress.botIndex;
+    if (previousPhase == GamePhase.bot &&
+        progress.phase == GamePhase.bot &&
+        previousBotIndex == progress.botIndex &&
+        previousTurn?.marketAnswered == false &&
+        progress.pendingTurn?.marketAnswered == true &&
+        previousTurn?.mainAction == progress.pendingTurn?.mainAction) {
+      return;
+    }
     _newLetter = null;
     _firstRemedy = null;
     _secondRemedy = null;
     _instrument = null;
     _secondInstrument = null;
     _bookPrestige.clear();
-    _marketCompleted = false;
-    _letterUnavailable = false;
-    _bookUnavailable = false;
   }
 
   void _apply(GameIntent intent) => _viewmodel.actionCommand.execute(intent);
 
   void _change(VoidCallback update) => setState(update);
 
-  void _completeBot() {
+  void _completeBot(int? nextBotIndex) {
     _apply(
       GameIntent(
-        GameIntentType.completeBot,
+        nextBotIndex == null
+            ? GameIntentType.completeBot
+            : GameIntentType.completeBotAndStartNext,
+        botIndex: nextBotIndex,
         input: BotTurnInput(
           newLetter: _newLetter,
-          letterUnavailable: _letterUnavailable,
           newBook: _firstRemedy == null || _secondRemedy == null
               ? null
               : [_firstRemedy!, _secondRemedy!],
-          bookUnavailable: _bookUnavailable,
           instrument: _instrument,
           secondInstrument: _secondInstrument,
           bookPrestige: Map.unmodifiable(_bookPrestige),
-          marketCompleted: _marketCompleted,
         ),
       ),
     );
@@ -155,6 +158,15 @@ class _GamePageState extends State<GamePage> {
         }
         final progress = _progress;
         final phase = progress.phase;
+        final remainingBotIndices = [
+          for (var index = 0; index < _game.bots.length; index++)
+            if (index != progress.botIndex &&
+                !progress.completedBots.contains(index))
+              index,
+        ];
+        final nextBotIndex = remainingBotIndices.isEmpty
+            ? null
+            : remainingBotIndices.first;
         return Scaffold(
           body: SafeArea(
             child: Center(
@@ -171,27 +183,51 @@ class _GamePageState extends State<GamePage> {
                       ),
                       const SizedBox(height: 8),
                       if (phase == GamePhase.medicus) ...[
-                        const Text(
-                          'Medicus abre a rodada. Execute sua etapa no tabuleiro.',
-                        ),
-                        FilledButton(
-                          onPressed: _saving
-                              ? null
-                              : () => _apply(
-                                  const GameIntent(
-                                    GameIntentType.finishMedicus,
+                        if (progress.completedBots.isEmpty)
+                          Row(
+                            children: [
+                              Image.asset(
+                                'assets/barbers/medicus.png',
+                                width: 64,
+                                height: 64,
+                              ),
+                              if (progress.round > 1) ...[
+                                const SizedBox(width: 12),
+                                const Expanded(
+                                  child: Text(
+                                    'Mova o Medicus para a próxima cidade e acrescente 2 de prestígio ao seu marcador.',
                                   ),
                                 ),
-                          child: const Text('Medicus concluiu'),
+                              ],
+                            ],
+                          ),
+                        BotStartButtons(
+                          bots: _game.bots,
+                          completedBots: progress.completedBots,
+                          saving: _saving,
+                          onStart: (index) => _apply(
+                            GameIntent(
+                              GameIntentType.startBot,
+                              botIndex: index,
+                            ),
+                          ),
                         ),
                       ],
                       if (phase == GamePhase.bot)
                         BotSection(
                           progress: progress,
                           botName: _game.bots[progress.botIndex].name,
+                          barberAsset:
+                              _game.bots[progress.botIndex].color.asset,
+                          nextBot:
+                              progress.pendingTurn?.extra == true ||
+                                  nextBotIndex == null
+                              ? null
+                              : _game.bots[nextBotIndex],
                           saving: _saving,
                           needsNewLetter: _viewmodel.needsNewLetter,
                           needsNewBook: _viewmodel.needsNewBook,
+                          needsMarketAnswer: _viewmodel.needsMarketAnswer,
                           completedBookIndices: _viewmodel.completedBookIndices,
                           newLetter: _newLetter,
                           firstRemedy: _firstRemedy,
@@ -199,12 +235,19 @@ class _GamePageState extends State<GamePage> {
                           instrument: _instrument,
                           secondInstrument: _secondInstrument,
                           bookPrestige: _bookPrestige,
-                          marketCompleted: _marketCompleted,
-                          letterUnavailable: _letterUnavailable,
-                          bookUnavailable: _bookUnavailable,
                           onPlan: () =>
                               _apply(const GameIntent(GameIntentType.planBot)),
-                          onComplete: _completeBot,
+                          onOtherFigurePresent: (present) => _apply(
+                            GameIntent(
+                              GameIntentType.resolveBot,
+                              otherFigurePresent: present,
+                            ),
+                          ),
+                          onComplete: () => _completeBot(
+                            progress.pendingTurn?.extra == true
+                                ? null
+                                : nextBotIndex,
+                          ),
                           onRejectAction: () => _apply(
                             const GameIntent(GameIntentType.rejectAction),
                           ),
@@ -228,31 +271,20 @@ class _GamePageState extends State<GamePage> {
                               _bookPrestige[index] = value;
                             }
                           }),
-                          onMarketCompleted: (value) =>
-                              _change(() => _marketCompleted = value ?? false),
-                          onLetterUnavailable: (value) => _change(
-                            () => _letterUnavailable = value ?? false,
+                          onMarketComplete: () => _apply(
+                            const GameIntent(GameIntentType.confirmMarketStall),
                           ),
-                          onBookUnavailable: (value) =>
-                              _change(() => _bookUnavailable = value ?? false),
+                          onMarketIncomplete: () => _apply(
+                            const GameIntent(GameIntentType.declineMarketStall),
+                          ),
                         ),
-                      if (phase == GamePhase.humans) ...[
-                        const Text(
-                          'Confirme que todos os jogadores humanos concluíram seus turnos no tabuleiro.',
-                        ),
-                        FilledButton(
-                          onPressed: _saving
-                              ? null
-                              : () => _apply(
-                                  const GameIntent(GameIntentType.finishHumans),
-                                ),
-                          child: const Text('Turnos humanos concluídos'),
-                        ),
-                      ],
                       if (phase == GamePhase.disputes)
                         DisputeSection(
                           progress: progress,
                           botNames: [for (final bot in _game.bots) bot.name],
+                          botAssets: [
+                            for (final bot in _game.bots) bot.color.asset,
+                          ],
                           saving: _saving,
                           medicusWinCity: _medicusWinCity,
                           onBotWon: (index) => _apply(
@@ -279,23 +311,6 @@ class _GamePageState extends State<GamePage> {
                           'Partida encerrada. A pontuação final é feita no tabuleiro.',
                         ),
                       const Divider(),
-                      RodSection(
-                        progress: progress,
-                        selected:
-                            _humanRod != null &&
-                                progress.rods[_humanRod]!.available
-                            ? _humanRod
-                            : null,
-                        saving: _saving,
-                        onChanged: (value) => _change(() => _humanRod = value),
-                        onTake: () {
-                          final kind = _humanRod!;
-                          _humanRod = null;
-                          _apply(
-                            GameIntent(GameIntentType.takeHumanRod, rod: kind),
-                          );
-                        },
-                      ),
                       if (_saving) const LinearProgressIndicator(),
                       if (_viewmodel.actionCommand.error != null)
                         Text(
@@ -303,24 +318,6 @@ class _GamePageState extends State<GamePage> {
                           style: TextStyle(
                             color: Theme.of(context).colorScheme.error,
                           ),
-                        ),
-                      const Divider(),
-                      TextButton(
-                        onPressed: () =>
-                            _change(() => _showAllLogs = !_showAllLogs),
-                        child: Text(
-                          _showAllLogs
-                              ? 'Mostrar registros recentes'
-                              : 'Mostrar histórico completo',
-                        ),
-                      ),
-                      for (final entry
-                          in _showAllLogs
-                              ? progress.logs.reversed
-                              : progress.logs.reversed.take(6))
-                        Padding(
-                          padding: const EdgeInsets.only(top: 6),
-                          child: Text(entry),
                         ),
                       const Divider(),
                       if (_confirmingRestart) ...[

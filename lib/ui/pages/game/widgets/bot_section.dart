@@ -3,16 +3,26 @@ import 'package:material_ui/material_ui.dart';
 import '/domain/game/bot_action_rules.dart';
 import '/domain/game/game_progress.dart';
 import '/domain/setup/setup_state.dart';
-import 'city_choice.dart';
+import '/ui/components/delivery_letter.dart';
+import '/ui/components/recipe_book.dart';
+import '/ui/pages/setup/widgets/setup_dialogs.dart';
+import 'book_fill_cue.dart';
+import 'bot_action_instruction.dart';
+import 'bot_movement.dart';
+import 'instrument_choice.dart';
+import 'main_action_icon.dart';
 import 'number_choice.dart';
-import 'remedy_choice.dart';
+import 'other_figure_question.dart';
 
 class BotSection extends StatelessWidget {
   final GameProgress progress;
   final String botName;
+  final String barberAsset;
+  final BotSetup? nextBot;
   final bool saving;
   final bool needsNewLetter;
   final bool needsNewBook;
+  final bool needsMarketAnswer;
   final List<int> completedBookIndices;
   final City? newLetter;
   final Remedy? firstRemedy;
@@ -20,10 +30,8 @@ class BotSection extends StatelessWidget {
   final int? instrument;
   final int? secondInstrument;
   final Map<int, int> bookPrestige;
-  final bool marketCompleted;
-  final bool letterUnavailable;
-  final bool bookUnavailable;
   final VoidCallback onPlan;
+  final ValueChanged<bool> onOtherFigurePresent;
   final VoidCallback onComplete;
   final VoidCallback onRejectAction;
   final VoidCallback onSkipBookFill;
@@ -33,17 +41,19 @@ class BotSection extends StatelessWidget {
   final ValueChanged<int?> onInstrument;
   final ValueChanged<int?> onSecondInstrument;
   final void Function(int bookIndex, int? value) onBookPrestige;
-  final ValueChanged<bool?> onMarketCompleted;
-  final ValueChanged<bool?> onLetterUnavailable;
-  final ValueChanged<bool?> onBookUnavailable;
+  final VoidCallback onMarketComplete;
+  final VoidCallback onMarketIncomplete;
 
   const BotSection({
     super.key,
     required this.progress,
     required this.botName,
+    required this.barberAsset,
+    required this.nextBot,
     required this.saving,
     required this.needsNewLetter,
     required this.needsNewBook,
+    required this.needsMarketAnswer,
     required this.completedBookIndices,
     required this.newLetter,
     required this.firstRemedy,
@@ -51,10 +61,8 @@ class BotSection extends StatelessWidget {
     required this.instrument,
     required this.secondInstrument,
     required this.bookPrestige,
-    required this.marketCompleted,
-    required this.letterUnavailable,
-    required this.bookUnavailable,
     required this.onPlan,
+    required this.onOtherFigurePresent,
     required this.onComplete,
     required this.onRejectAction,
     required this.onSkipBookFill,
@@ -64,9 +72,8 @@ class BotSection extends StatelessWidget {
     required this.onInstrument,
     required this.onSecondInstrument,
     required this.onBookPrestige,
-    required this.onMarketCompleted,
-    required this.onLetterUnavailable,
-    required this.onBookUnavailable,
+    required this.onMarketComplete,
+    required this.onMarketIncomplete,
   });
 
   @override
@@ -74,11 +81,42 @@ class BotSection extends StatelessWidget {
     final index = progress.botIndex;
     final bot = progress.bots[index];
     final plan = progress.pendingTurn;
+    final destination = progress.pendingDestination;
+    if (destination != null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Image.asset(barberAsset, width: 40, height: 40),
+              const SizedBox(width: 8),
+              Text(botName),
+            ],
+          ),
+          if (!progress.pendingExtra)
+            BotMovement(
+              barberAsset: barberAsset,
+              origin: bot.city,
+              destination: destination.destination,
+            ),
+          OtherFigureQuestion(
+            saving: saving,
+            onAnswer: onOtherFigurePresent,
+          ),
+        ],
+      );
+    }
     if (plan == null) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Bot ${index + 1} · $botName'),
+          Row(
+            children: [
+              Image.asset(barberAsset, width: 40, height: 40),
+              const SizedBox(width: 8),
+              Text(botName),
+            ],
+          ),
           FilledButton(
             onPressed: saving ? null : onPlan,
             child: const Text('Sortear ações do bot'),
@@ -86,69 +124,132 @@ class BotSection extends StatelessWidget {
         ],
       );
     }
-    final sell =
-        !plan.extra && !needsNewLetter && (!needsNewBook || bookUnavailable);
+    final sell = !plan.extra && !needsNewLetter && !needsNewBook;
+    final marketAction = plan.reservePickup || plan.marketSale || sell;
+    final canAdvance =
+        !saving &&
+        (!needsMarketAnswer || plan.marketAnswered) &&
+        (!needsNewLetter ||
+            (newLetter != null && newLetter != plan.destination)) &&
+        (!needsNewBook || (firstRemedy != null && secondRemedy != null)) &&
+        completedBookIndices.every((index) => (bookPrestige[index] ?? 0) > 0) &&
+        (plan.mainAction != BotMainAction.buyInstruments || instrument != null);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          'Bot ${index + 1} · $botName${plan.extra ? ' · ação adicional' : ''}',
+        Row(
+          children: [
+            Image.asset(barberAsset, width: 40, height: 40),
+            const SizedBox(width: 8),
+            Text('$botName${plan.extra ? ' · bônus' : ''}'),
+          ],
         ),
         if (!plan.extra) ...[
-          Text(
-            'Mova o barbeiro da cidade ${bot.city.number} para a cidade ${plan.destination.number}.',
+          BotMovement(
+            barberAsset: barberAsset,
+            origin: bot.city,
+            destination: plan.destination,
           ),
-          Text(
-            'Carta: ${plan.followedLetter ? 'seguida' : 'não seguida'} · Chance ${plan.followNumerator}/${plan.followDenominator}.',
-          ),
-          Text(
-            'Se o bot não tiver remédio para venda, pegue o remédio do primeiro espaço livre da banca da cidade ${plan.destination.number} e guarde-o na reserva física.',
-          ),
-          if (plan.prepareSaleRemedy)
-            Text(
-              'Sorteio de 70%: se houver espaço na reserva física do bot, pegue mais um remédio para o próximo espaço livre da banca da cidade ${plan.destination.number}.',
-            ),
-          for (final (bookIndex, slot) in plan.bookSlots)
-            Text(
-              'Pela regra de 33,3%, pegue ${bot.books[bookIndex].remedies[slot].label} e coloque diretamente no espaço ${slot + 1} do livro ${bookIndex + 1}.',
-            ),
         ],
-        if (needsNewLetter) ...[
-          const Text('Entregue a carta e pegue uma nova carta da cidade.'),
-          if (!letterUnavailable)
-            CityChoice(
-              label: 'Cidade impressa na nova carta',
-              value: newLetter,
-              onChanged: onNewLetter,
-              excluded: plan.destination,
-              enabled: !saving,
+        if (marketAction) ...[
+          BotActionInstruction(
+            title: 'Mercado',
+            description: 'Colete um remédio da reserva do jogo e o coloque no espaço disponível mais a esquerda do mercado.',
+            icon: Image.asset(
+              'assets/market_stalls/market-stall.png',
+              width: 42,
+              height: 42,
             ),
-          CheckboxListTile(
-            value: letterUnavailable,
-            onChanged: saving ? null : onLetterUnavailable,
-            title: const Text('Não há nova carta disponível'),
+          ),
+          if (!plan.marketAnswered)
+            Row(
+              children: [
+                const Expanded(child: Text('O mercado foi completado?')),
+                IconButton.filled(
+                  key: const ValueKey('market-yes'),
+                  onPressed: saving ? null : onMarketComplete,
+                  tooltip: 'Sim, mercado completado',
+                  style: IconButton.styleFrom(
+                    backgroundColor: Colors.green,
+                    foregroundColor: Colors.white,
+                  ),
+                  icon: const Icon(Icons.check),
+                ),
+                const SizedBox(width: 8),
+                IconButton.filled(
+                  key: const ValueKey('market-no'),
+                  onPressed: saving ? null : onMarketIncomplete,
+                  tooltip: 'Não, mercado incompleto',
+                  style: IconButton.styleFrom(
+                    backgroundColor: Colors.red,
+                    foregroundColor: Colors.white,
+                  ),
+                  icon: const Icon(Icons.close),
+                ),
+              ],
+            )
+          else if (plan.marketRecorded) ...[
+            BotActionInstruction(
+              title: 'Mercado completado',
+              description:
+                  'Recolha o token do mercado. Mercados atendidos pelo bot: ${bot.marketStalls}.',
+              icon: Image.asset(
+                'assets/market_stalls/market-stall.png',
+                width: 42,
+                height: 42,
+              ),
+            ),
+            if (plan.marketRodGold != null)
+              BotActionInstruction(
+                title: 'Rod de bancas',
+                description: 'Recolha a Rod de bancas.',
+                icon: Image.asset(
+                  plan.marketRodGold!
+                      ? 'assets/rods_of_asclepius/goldRod.png'
+                      : 'assets/rods_of_asclepius/silverRod.png',
+                  width: 36,
+                  height: 52,
+                ),
+              ),
+          ] else ...[
+            const Icon(Icons.close, color: Colors.red),
+          ],
+        ],
+        if (plan.bookSlots.isNotEmpty)
+          const BotActionInstruction(
+            title: 'Livro de receitas',
+            description:
+                'Pegue o remédio indicado e coloque no espaço destacado.',
+          ),
+        for (final (bookIndex, slot) in plan.bookSlots)
+          BookFillCue(
+            book: bot.books[bookIndex],
+            bookIndex: bookIndex,
+            slot: slot,
+          ),
+        if (needsNewLetter) ...[
+          const BotActionInstruction(
+            title: 'Entrega de carta',
+            description: 'Pegue a próxima carta e informe seu destino abaixo.',
+          ),
+          DeliveryLetter(
+            originCity: plan.destination,
+            destinationCity: newLetter,
+            onSelectDestination: saving
+                ? null
+                : () => _selectLetter(context, index, plan.destination),
           ),
         ],
         if (needsNewBook) ...[
-          const Text('Pegue o livro do topo e registre seus dois remédios.'),
-          if (!bookUnavailable)
-            RemedyChoice(
-              label: 'Símbolo do primeiro espaço do livro novo',
-              value: firstRemedy,
-              onChanged: onFirstRemedy,
-              enabled: !saving,
-            ),
-          if (!bookUnavailable)
-            RemedyChoice(
-              label: 'Símbolo do segundo espaço do livro novo',
-              value: secondRemedy,
-              onChanged: onSecondRemedy,
-              enabled: !saving,
-            ),
-          CheckboxListTile(
-            value: bookUnavailable,
-            onChanged: saving ? null : onBookUnavailable,
-            title: const Text('Não há livro disponível'),
+          const BotActionInstruction(
+            title: 'Novo livro de receitas',
+            description: 'Pegue o próximo livro disponível e declare os remédios abaixo.',
+          ),
+          RecipeBook(
+            remedies: [firstRemedy, secondRemedy],
+            onSelectRemedy: saving
+                ? null
+                : (slot) => _selectRemedy(context, index, slot),
           ),
         ],
         if (plan.bookSlots.isNotEmpty)
@@ -156,18 +257,6 @@ class BotSection extends StatelessWidget {
             onPressed: saving ? null : onSkipBookFill,
             child: const Text('Remédio do livro indisponível na reserva geral'),
           ),
-        if (sell) ...[
-          const Text(
-            'Venda um ou mais remédios da reserva física do bot nos espaços livres da banca desta cidade.',
-          ),
-          CheckboxListTile(
-            value: marketCompleted,
-            onChanged: saving ? null : onMarketCompleted,
-            title: const Text(
-              'Completou as vendas? Recolha o token da barraca.',
-            ),
-          ),
-        ],
         for (final bookIndex in completedBookIndices)
           NumberChoice(
             label: 'Prestígio do livro ${bookIndex + 1} concluído',
@@ -176,40 +265,56 @@ class BotSection extends StatelessWidget {
             onChanged: (value) => onBookPrestige(bookIndex, value),
             enabled: !saving,
           ),
-        Text('Ação principal: ${_actionLabel(plan.mainAction)}'),
+        BotActionInstruction(
+          title: _actionLabel(plan.mainAction),
+          description: _actionDescription(plan.mainAction),
+          icon: MainActionIcon(action: plan.mainAction),
+        ),
         if (plan.mainAction == BotMainAction.buyInstruments) ...[
+          if (plan.actionWeights[BotMainAction.buyInstruments] == 60)
+            const Text(
+              'Há outra figura na cidade: pegue dois instrumentos de tipos diferentes, se disponíveis.',
+            ),
           const Text(
-            'Pegue o instrumento indicado no tabuleiro e registre seu tipo.',
+            'Ao reunir seis tipos diferentes, recolha a Rod de instrumentos disponível.',
           ),
-          NumberChoice(
-            label: 'Instrumento obtido',
+          InstrumentChoice(
+            label: 'Instrumento diferente dos já obtidos',
             value: instrument,
-            max: 7,
+            availableTypes: [
+              for (var type = 1; type <= 7; type++)
+                if (!bot.instruments.contains(type) && type != secondInstrument)
+                  type,
+            ],
             onChanged: onInstrument,
             enabled: !saving,
           ),
           if (plan.actionWeights[BotMainAction.buyInstruments] == 60)
-            NumberChoice(
+            InstrumentChoice(
               label: 'Segundo instrumento, se disponível',
               value: secondInstrument,
-              max: 7,
+              availableTypes: [
+                for (var type = 1; type <= 7; type++)
+                  if (!bot.instruments.contains(type) && type != instrument)
+                    type,
+              ],
               onChanged: onSecondInstrument,
               enabled: !saving,
             ),
         ],
-        if (plan.mainAction == BotMainAction.trainApprentice)
-          const Text('Coloque um aprendiz nesta cidade.'),
-        if (plan.mainAction == BotMainAction.takeFavorCard)
-          const Text(
-            'Retire a carta de favor do topo, sem aplicar seu efeito.',
+        FilledButton.icon(
+          key: const ValueKey('advance-bot'),
+          onPressed: canAdvance ? onComplete : null,
+          icon: plan.extra
+              ? const Icon(Icons.emoji_events)
+              : nextBot == null
+              ? const Icon(Icons.arrow_forward)
+              : Image.asset(nextBot!.color.asset, width: 40, height: 40),
+          label: Text(
+            plan.extra
+                ? 'Continuar disputa'
+                : nextBot?.name ?? 'Próxima rodada',
           ),
-        if (plan.mainAction == BotMainAction.takeMoney)
-          const Text(
-            'Execute Take Money; o bot não mantém saldo no aplicativo.',
-          ),
-        FilledButton(
-          onPressed: saving ? null : onComplete,
-          child: const Text('Confirmar ações do bot'),
         ),
         if (plan.mainAction != BotMainAction.takeMoney)
           TextButton(
@@ -223,7 +328,47 @@ class BotSection extends StatelessWidget {
   String _actionLabel(BotMainAction action) => switch (action) {
     BotMainAction.buyInstruments => 'Comprar instrumentos',
     BotMainAction.trainApprentice => 'Treinar aprendiz',
-    BotMainAction.takeFavorCard => 'Pegar carta de favor',
+    BotMainAction.takeFavorCard => 'Carta de favor',
     BotMainAction.takeMoney => 'Pegar dinheiro',
   };
+
+  String _actionDescription(BotMainAction action) => switch (action) {
+    BotMainAction.buyInstruments => 'Pegue um instrumento de tipo ainda ausente entre os sete do bot e registre abaixo. Se não houver nenhum disponível nesta cidade, recuse esta ação.',
+    BotMainAction.trainApprentice => 'Coloque um aprendiz na cidade.',
+    BotMainAction.takeFavorCard => 'Pegue a carta do topo.',
+    BotMainAction.takeMoney => 'Pegue o dinheiro indicado no tabuleiro.',
+  };
+
+  void _selectLetter(BuildContext context, int index, City origin) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => SetupBannerDialog(
+        index: index,
+        origin: origin,
+        onSelect: (city) {
+          Navigator.of(dialogContext).pop();
+          onNewLetter(city);
+        },
+      ),
+    );
+  }
+
+  void _selectRemedy(BuildContext context, int index, int slot) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => SetupRemedyDialog(
+        index: index,
+        slot: slot,
+        selected: slot == 0 ? firstRemedy : secondRemedy,
+        onSelect: (remedy) {
+          Navigator.of(dialogContext).pop();
+          if (slot == 0) {
+            onFirstRemedy(remedy);
+          } else {
+            onSecondRemedy(remedy);
+          }
+        },
+      ),
+    );
+  }
 }

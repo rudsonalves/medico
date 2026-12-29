@@ -13,8 +13,13 @@ class BotTurnPlan {
   final int actionRoll;
   final bool extra;
   final List<BotMainAction> rejectedActions;
-  final bool prepareSaleRemedy;
+  final bool reservePickup;
+  final bool marketSale;
   final int? salePickupRoll;
+  final bool marketRecorded;
+  final bool marketAnswered;
+  final bool otherFigurePresent;
+  final bool? marketRodGold;
 
   const BotTurnPlan({
     required this.destination,
@@ -28,7 +33,12 @@ class BotTurnPlan {
     required this.actionRoll,
     this.extra = false,
     this.rejectedActions = const [],
-    this.prepareSaleRemedy = false,
+    this.reservePickup = false,
+    this.marketSale = false,
     this.salePickupRoll,
+    this.marketRecorded = false,
+    this.marketAnswered = false,
+    this.otherFigurePresent = false,
+    this.marketRodGold,
   });
 }

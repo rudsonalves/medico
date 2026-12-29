@@ -47,14 +47,19 @@ class GameFlow {
     return (bot, claims);
   }
 
-  static GameProgress finishMedicus(GameProgress state) {
-    if (state.phase != GamePhase.medicus) throw StateError('Etapa inválida.');
+  static GameProgress startBot(GameProgress state, int botIndex) {
+    if (state.phase != GamePhase.medicus ||
+        botIndex < 0 ||
+        botIndex >= state.bots.length ||
+        state.completedBots.contains(botIndex)) {
+      throw StateError('Bot indisponível nesta rodada.');
+    }
     return state.copyWith(
       phase: GamePhase.bot,
-      botIndex: 0,
+      botIndex: botIndex,
       logs: [
         ...state.logs,
-        'Rodada ${state.round}: Medicus concluiu sua etapa. Estado salvo.',
+        'Rodada ${state.round}: bot ${botIndex + 1} acionado.',
       ],
     );
   }
@@ -78,12 +83,14 @@ class GameFlow {
     favorCardAvailable: true,
   );
 
-  static GameProgress planBot(
+  static GameProgress prepareBot(
     InitialGameState game,
     GameProgress state,
     Random random,
   ) {
-    if (state.phase != GamePhase.bot || state.pendingTurn != null) {
+    if (state.phase != GamePhase.bot ||
+        state.pendingTurn != null ||
+        state.pendingDestination != null) {
       throw StateError('Etapa inválida.');
     }
     final index = state.botIndex;
@@ -100,6 +107,83 @@ class GameFlow {
       letterRodAvailable: state.rods[RodKind.letters]!.available,
       random: random,
     );
+    return state.copyWith(
+      pendingDestination: destination,
+      logs: [
+        ...state.logs,
+        'Rodada ${state.round} · ${game.bots[index].name}: '
+            'destino ${destination.destination.number} sorteado; '
+            'aguarda presença de outra figura antes da ação. Estado salvo.',
+      ],
+    );
+  }
+
+  static GameProgress planBot(
+    InitialGameState game,
+    GameProgress state,
+    Random random,
+    bool otherFigurePresent,
+  ) {
+    final destination = state.pendingDestination;
+    if (state.phase != GamePhase.bot ||
+        state.pendingTurn != null ||
+        destination == null) {
+      throw StateError('Etapa inválida.');
+    }
+    final index = state.botIndex;
+    final bot = state.bots[index];
+    if (state.pendingExtra) {
+      BotActionDecision action;
+      try {
+        action = BotActionRules.choose(
+          context: actionContext(
+            bot,
+            destination.destination,
+            otherFigurePresent: otherFigurePresent,
+          ),
+          random: random,
+          excluded: bot.mainAction,
+        );
+      } on StateError {
+        final bots = [...state.bots]
+          ..[index] = bot.copyWith(prestige: max(0, bot.prestige - 1));
+        return state.copyWith(
+          phase: GamePhase.disputes,
+          bots: List.unmodifiable(bots),
+          clearPendingDestination: true,
+          pendingExtra: false,
+          logs: [
+            ...state.logs,
+            'Rodada ${state.round} · ${game.bots[index].name}: '
+                'sem outra ação elegível na disputa; perde 1 prestígio. Estado salvo.',
+          ],
+        );
+      }
+      return state.copyWith(
+        pendingTurn: BotTurnPlan(
+          destination: destination.destination,
+          followedLetter: false,
+          deviated: false,
+          followNumerator: 0,
+          followDenominator: 1,
+          bookSlots: const [],
+          mainAction: action.action,
+          actionWeights: action.weights,
+          actionRoll: action.roll,
+          extra: true,
+          otherFigurePresent: otherFigurePresent,
+        ),
+        clearPendingDestination: true,
+        pendingExtra: false,
+        logs: [
+          ...state.logs,
+          'Rodada ${state.round} · ${game.bots[index].name}: '
+              'outra figura ${otherFigurePresent ? 'sim' : 'não'}, '
+              'ação adicional ${_actionName(action.action)}, sorteio ${action.roll}. Decisão salva.',
+        ],
+      );
+    }
+    final strategy = game.bots[index].strategy!;
     final bookSlots = <(int, int)>[];
     final chance = min(999, (bot.bookMisses + 1) * 333);
     if (bot.books.isNotEmpty && random.nextInt(1000) < chance) {
@@ -116,17 +200,12 @@ class GameFlow {
       }
     }
     final salePickupRoll = random.nextInt(1000);
-    final prepareSaleRemedy = salePickupRoll < 700;
+    final marketSale = salePickupRoll < 700;
     final action = BotActionRules.choose(
       context: actionContext(
         bot,
         destination.destination,
-        otherFigurePresent:
-            (state.round == 1 && game.medicusCity == destination.destination) ||
-            state.bots.indexed.any(
-              (entry) =>
-                  entry.$1 != index && entry.$2.city == destination.destination,
-            ),
+        otherFigurePresent: otherFigurePresent,
       ),
       random: random,
     );
@@ -137,14 +216,16 @@ class GameFlow {
       followNumerator: destination.followNumerator,
       followDenominator: destination.followDenominator,
       bookSlots: bookSlots,
-      prepareSaleRemedy: prepareSaleRemedy,
+      marketSale: marketSale,
       salePickupRoll: salePickupRoll,
       mainAction: action.action,
       actionWeights: action.weights,
       actionRoll: action.roll,
+      otherFigurePresent: otherFigurePresent,
     );
     return state.copyWith(
       pendingTurn: plan,
+      clearPendingDestination: true,
       logs: [
         ...state.logs,
         'Rodada ${state.round} · ${game.bots[index].name}: '
@@ -152,73 +233,45 @@ class GameFlow {
             'carta ${bot.letterDestination?.number ?? '-'}, '
             'desvios ${bot.deviations}, chance ${plan.followNumerator}/${plan.followDenominator}, '
             'destino ${plan.destination.number}, remédios no livro ${plan.bookSlots.length}, '
-            'coleta adicional para venda ${prepareSaleRemedy ? 'sim' : 'não'}, sorteio de 70% $salePickupRoll, '
+            'outra figura ${otherFigurePresent ? 'sim' : 'não'}, '
+            'reserva ${bot.saleRemedies}/2, '
+            'coloca no mercado ${marketSale ? 'sim' : 'não'}, sorteio de 70% $salePickupRoll, '
             'pesos ${plan.actionWeights.map((key, value) => MapEntry(_actionName(key), value))}, '
             'sorteio ${plan.actionRoll}, ação ${_actionName(plan.mainAction)}. Decisão salva.',
       ],
     );
   }
 
-  static GameProgress planExtra(
+  static GameProgress prepareExtra(
     InitialGameState game,
     GameProgress state,
     int botIndex,
-    Random random,
   ) {
     if (state.phase != GamePhase.disputes ||
         state.pendingTurn != null ||
+        state.pendingDestination != null ||
+        botIndex < 0 ||
+        botIndex >= state.bots.length ||
         state.disputedBots.contains(botIndex)) {
       throw StateError('Disputa inválida.');
     }
     final bot = state.bots[botIndex];
-    BotActionDecision action;
-    try {
-      action = BotActionRules.choose(
-        context: actionContext(
-          bot,
-          bot.city,
-          otherFigurePresent:
-              (state.round == 1 && game.medicusCity == bot.city) ||
-              state.bots.indexed.any(
-                (entry) => entry.$1 != botIndex && entry.$2.city == bot.city,
-              ),
-        ),
-        random: random,
-        excluded: bot.mainAction,
-      );
-    } on StateError {
-      final bots = [...state.bots]
-        ..[botIndex] = bot.copyWith(prestige: max(0, bot.prestige - 1));
-      return state.copyWith(
-        bots: List.unmodifiable(bots),
-        disputedBots: [...state.disputedBots, botIndex],
-        logs: [
-          ...state.logs,
-          'Rodada ${state.round} · ${game.bots[botIndex].name}: venceu disputa, '
-              'mas não há outra ação elegível; perde 1 prestígio. Estado salvo.',
-        ],
-      );
-    }
     return state.copyWith(
       phase: GamePhase.bot,
       botIndex: botIndex,
-      pendingTurn: BotTurnPlan(
+      pendingDestination: BotDestinationDecision(
         destination: bot.city,
         followedLetter: false,
         deviated: false,
         followNumerator: 0,
         followDenominator: 1,
-        bookSlots: const [],
-        mainAction: action.action,
-        actionWeights: action.weights,
-        actionRoll: action.roll,
-        extra: true,
       ),
+      pendingExtra: true,
       disputedBots: [...state.disputedBots, botIndex],
       logs: [
         ...state.logs,
         'Rodada ${state.round} · ${game.bots[botIndex].name}: venceu disputa; '
-            'ação adicional ${_actionName(action.action)}, sorteio ${action.roll}. Decisão salva.',
+            'aguarda presença de outra figura antes da ação adicional. Estado salvo.',
       ],
     );
   }
@@ -242,13 +295,7 @@ class GameFlow {
         context: actionContext(
           bot,
           plan.destination,
-          otherFigurePresent:
-              (state.round == 1 && game.medicusCity == plan.destination) ||
-              state.bots.indexed.any(
-                (entry) =>
-                    entry.$1 != state.botIndex &&
-                    entry.$2.city == plan.destination,
-              ),
+          otherFigurePresent: plan.otherFigurePresent,
         ),
         random: random,
         excluded: plan.extra ? bot.mainAction : null,
@@ -276,11 +323,16 @@ class GameFlow {
       followNumerator: plan.followNumerator,
       followDenominator: plan.followDenominator,
       bookSlots: plan.bookSlots,
-      prepareSaleRemedy: plan.prepareSaleRemedy,
+      reservePickup: plan.reservePickup,
+      marketSale: plan.marketSale,
       salePickupRoll: plan.salePickupRoll,
+      marketRecorded: plan.marketRecorded,
+      marketAnswered: plan.marketAnswered,
+      marketRodGold: plan.marketRodGold,
       mainAction: action.action,
       actionWeights: action.weights,
       actionRoll: action.roll,
+      otherFigurePresent: plan.otherFigurePresent,
       extra: plan.extra,
       rejectedActions: List.unmodifiable(rejected),
     );
@@ -311,11 +363,16 @@ class GameFlow {
         followNumerator: plan.followNumerator,
         followDenominator: plan.followDenominator,
         bookSlots: const [],
-        prepareSaleRemedy: plan.prepareSaleRemedy,
+        reservePickup: plan.reservePickup,
+        marketSale: plan.marketSale,
         salePickupRoll: plan.salePickupRoll,
+        marketRecorded: plan.marketRecorded,
+        marketAnswered: plan.marketAnswered,
+        marketRodGold: plan.marketRodGold,
         mainAction: plan.mainAction,
         actionWeights: plan.actionWeights,
         actionRoll: plan.actionRoll,
+        otherFigurePresent: plan.otherFigurePresent,
         rejectedActions: plan.rejectedActions,
       ),
       logs: [
@@ -363,6 +420,107 @@ class GameFlow {
     ];
   }
 
+  static bool needsMarketAnswer(GameProgress state) {
+    final plan = state.pendingTurn;
+    return plan != null &&
+        !plan.extra &&
+        (plan.reservePickup ||
+            plan.marketSale ||
+            (!needsNewLetter(state) && !needsNewBook(state)));
+  }
+
+  static GameProgress confirmMarketStall(
+    InitialGameState game,
+    GameProgress state,
+  ) {
+    final plan = state.pendingTurn;
+    if (state.phase != GamePhase.bot ||
+        plan == null ||
+        plan.marketAnswered ||
+        !needsMarketAnswer(state)) {
+      throw StateError('Não há barraca a confirmar.');
+    }
+    final index = state.botIndex;
+    final bot = state.bots[index];
+    final rods = {...state.rods};
+    final supply = rods[RodKind.markets]!;
+    final marketRodGold =
+        bot.marketStalls + 1 >= 5 &&
+            !bot.claimedRods.contains(RodKind.markets) &&
+            supply.available
+        ? supply.gold
+        : null;
+    final (updatedBot, claims) = _claimRods(
+      bot.copyWith(marketStalls: bot.marketStalls + 1),
+      rods,
+    );
+    final bots = [...state.bots]..[index] = updatedBot;
+    return state.copyWith(
+      bots: List.unmodifiable(bots),
+      rods: Map.unmodifiable(rods),
+      pendingTurn: BotTurnPlan(
+        destination: plan.destination,
+        followedLetter: plan.followedLetter,
+        deviated: plan.deviated,
+        followNumerator: plan.followNumerator,
+        followDenominator: plan.followDenominator,
+        bookSlots: plan.bookSlots,
+        mainAction: plan.mainAction,
+        actionWeights: plan.actionWeights,
+        actionRoll: plan.actionRoll,
+        otherFigurePresent: plan.otherFigurePresent,
+        extra: plan.extra,
+        rejectedActions: plan.rejectedActions,
+        reservePickup: plan.reservePickup,
+        marketSale: plan.marketSale,
+        salePickupRoll: plan.salePickupRoll,
+        marketRecorded: true,
+        marketAnswered: true,
+        marketRodGold: marketRodGold,
+      ),
+      logs: [
+        ...state.logs,
+        'Rodada ${state.round} · ${game.bots[index].name}: '
+            'barraca completa confirmada, total ${updatedBot.marketStalls}; '
+            'Rods ${claims.isEmpty ? 'nenhuma' : claims.join(', ')}. Estado salvo.',
+      ],
+    );
+  }
+
+  static GameProgress declineMarketStall(GameProgress state) {
+    final plan = state.pendingTurn;
+    if (state.phase != GamePhase.bot ||
+        plan == null ||
+        plan.marketAnswered ||
+        !needsMarketAnswer(state)) {
+      throw StateError('Não há mercado a responder.');
+    }
+    return state.copyWith(
+      pendingTurn: BotTurnPlan(
+        destination: plan.destination,
+        followedLetter: plan.followedLetter,
+        deviated: plan.deviated,
+        followNumerator: plan.followNumerator,
+        followDenominator: plan.followDenominator,
+        bookSlots: plan.bookSlots,
+        mainAction: plan.mainAction,
+        actionWeights: plan.actionWeights,
+        actionRoll: plan.actionRoll,
+        otherFigurePresent: plan.otherFigurePresent,
+        extra: plan.extra,
+        rejectedActions: plan.rejectedActions,
+        reservePickup: plan.reservePickup,
+        marketSale: plan.marketSale,
+        salePickupRoll: plan.salePickupRoll,
+        marketAnswered: true,
+      ),
+      logs: [
+        ...state.logs,
+        'Rodada ${state.round}: mercado não completado; contagem mantida. Estado salvo.',
+      ],
+    );
+  }
+
   static GameProgress completeBot(
     InitialGameState game,
     GameProgress state,
@@ -374,26 +532,31 @@ class GameFlow {
     }
     final index = state.botIndex;
     final bot = state.bots[index];
+    if (needsMarketAnswer(state) && !plan.marketAnswered) {
+      throw ArgumentError('Responda se o mercado foi completado.');
+    }
     if (needsNewLetter(state) &&
-        !input.letterUnavailable &&
         (input.newLetter == null || input.newLetter == plan.destination)) {
       throw ArgumentError('Informe o destino da nova carta.');
     }
     if (needsNewBook(state) &&
-        !input.bookUnavailable &&
         (input.newBook == null || input.newBook!.length != 2)) {
       throw ArgumentError('Informe os dois remédios do livro novo.');
     }
     if (plan.mainAction == BotMainAction.buyInstruments &&
         (input.instrument == null ||
             input.instrument! < 1 ||
-            input.instrument! > 7)) {
+            input.instrument! > 7 ||
+            bot.instruments.contains(input.instrument))) {
       throw ArgumentError('Informe o instrumento obtido.');
     }
     if (input.secondInstrument != null &&
         (plan.mainAction != BotMainAction.buyInstruments ||
             input.secondInstrument! < 1 ||
-            input.secondInstrument! > 7)) {
+            input.secondInstrument! > 7 ||
+            plan.actionWeights[BotMainAction.buyInstruments] != 60 ||
+            input.secondInstrument == input.instrument ||
+            bot.instruments.contains(input.secondInstrument))) {
       throw ArgumentError('Segundo instrumento inválido.');
     }
     final completedIndices = completedBookIndices(state);
@@ -410,25 +573,22 @@ class GameFlow {
       (total, index) => total + input.bookPrestige[index]!,
     );
     books = books.where((book) => !book.complete).toList();
-    if (needsNewBook(state) && !input.bookUnavailable) {
+    if (needsNewBook(state)) {
       books.add(RecipeProgress(remedies: List.unmodifiable(input.newBook!)));
     }
     final delivered = needsNewLetter(state);
-    final sold =
-        !plan.extra &&
-        !delivered &&
-        (!needsNewBook(state) || input.bookUnavailable);
-    if (input.marketCompleted && !sold) {
-      throw ArgumentError('Não há venda para completar a banca.');
-    }
+    final sold = !plan.extra && !delivered && !needsNewBook(state);
+    final reserveRemedies = bot.saleRemedies + (plan.reservePickup ? 1 : 0);
+    final saleRemedies =
+        reserveRemedies - (sold && reserveRemedies > 0 ? 1 : 0);
     var updated = bot.copyWith(
       city: plan.destination,
       letterDestination: delivered ? input.newLetter : null,
-      clearLetter: delivered && input.letterUnavailable,
       books: List.unmodifiable(books),
       prestige: max(0, bot.prestige + prestigeFromBooks - (plan.extra ? 1 : 0)),
       completedBooks: bot.completedBooks + completed,
       deliveredLetters: bot.deliveredLetters + (delivered ? 1 : 0),
+      saleRemedies: plan.extra ? bot.saleRemedies : saleRemedies,
       deviations: bot.deviations + (plan.deviated ? 1 : 0),
       bookMisses: plan.extra
           ? bot.bookMisses
@@ -445,8 +605,9 @@ class GameFlow {
       apprenticeCities: plan.mainAction == BotMainAction.trainApprentice
           ? List.unmodifiable([...bot.apprenticeCities, plan.destination])
           : null,
-      marketStalls: sold && input.marketCompleted ? bot.marketStalls + 1 : null,
-      knowledge: sold && state.knowledgeCities.contains(plan.destination)
+      knowledge:
+          (sold || plan.marketSale) &&
+              state.knowledgeCities.contains(plan.destination)
           ? bot.knowledge + 1
           : null,
       mainAction: plan.extra ? null : plan.mainAction,
@@ -456,7 +617,9 @@ class GameFlow {
     updated = claimedBot;
     final bots = [...state.bots]..[index] = updated;
     final claimedKnowledge = updated.knowledge > bot.knowledge;
-    final nextIndex = index + 1;
+    final completedBots = plan.extra
+        ? state.completedBots
+        : List<int>.unmodifiable([...state.completedBots, index]);
     return state.copyWith(
       bots: List.unmodifiable(bots),
       rods: Map.unmodifiable(rods),
@@ -467,14 +630,10 @@ class GameFlow {
           : null,
       phase: plan.extra
           ? GamePhase.disputes
-          : nextIndex < bots.length
-          ? GamePhase.bot
-          : GamePhase.humans,
-      botIndex: plan.extra
-          ? index
-          : nextIndex < bots.length
-          ? nextIndex
-          : 0,
+          : completedBots.length < bots.length
+          ? GamePhase.medicus
+          : GamePhase.disputes,
+      completedBots: completedBots,
       clearPendingTurn: true,
       logs: [
         ...state.logs,
@@ -485,31 +644,6 @@ class GameFlow {
             'venda ${sold ? 'realizada' : 'não realizada'}, '
             'retire Rods ${newlyClaimed.isEmpty ? 'nenhuma' : newlyClaimed.join(', ')}. '
             'Estado salvo.',
-      ],
-    );
-  }
-
-  static GameProgress finishHumans(GameProgress state) {
-    if (state.phase != GamePhase.humans) throw StateError('Etapa inválida.');
-    return state.copyWith(
-      phase: GamePhase.disputes,
-      logs: [
-        ...state.logs,
-        'Rodada ${state.round}: turnos humanos concluídos; resolver disputas. Estado salvo.',
-      ],
-    );
-  }
-
-  static GameProgress takeHumanRod(GameProgress state, RodKind kind) {
-    final rods = {...state.rods};
-    final gold = rods[kind]!.gold;
-    rods[kind] = rods[kind]!.take();
-    return state.copyWith(
-      rods: Map.unmodifiable(rods),
-      logs: [
-        ...state.logs,
-        'Rodada ${state.round}: jogador retirou Rod de ${kind.label} '
-            '${gold ? 'dourada' : 'prateada'}. Estado salvo.',
       ],
     );
   }
@@ -565,6 +699,7 @@ class GameFlow {
       bots: List.unmodifiable(bots),
       rods: Map.unmodifiable(rods),
       disputedBots: const [],
+      completedBots: const [],
       logs: [
         ...state.logs,
         'Rodada ${state.round + 1}: Medicus inicia a rodada. Bots ganham 1 prestígio. '

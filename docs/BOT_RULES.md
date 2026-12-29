@@ -12,7 +12,7 @@ Este documento registra as decisões iniciais para os bots de Medico. As probabi
 - Na preparação, após receber a carta de entrega inicial, registrar a cidade de destino indicada nela, que deve ser diferente da cidade inicial do bot. Registrar também os dois remédios exigidos pelo livro de receitas inicial, conforme os símbolos do componente físico. Não registrar um estoque de remédios.
 - A duração considera o **total de participantes (humanos + bots)**: **nove rodadas com três participantes** e **oito rodadas com quatro participantes**.
 
-Em cada rodada, o Medicus é acionado primeiro. Os jogadores acionam os bots, sempre na ordem bot 1 e depois bot 2 quando houver dois bots. Após confirmar que todos os turnos humanos terminaram, resolvem-se as disputas. O aplicativo não determina a ordem dos turnos humanos no tabuleiro.
+Em cada rodada, o Medicus é acionado primeiro. Em seguida, o aplicativo apresenta um botão com a imagem de cada bot disponível. O jogador aciona cada bot uma vez, em qualquer ordem; ao concluir o primeiro, o botão seguinte já aciona o bot restante. Com um único bot, apresenta apenas seu botão. Ao concluir o último bot, o botão de próxima rodada leva à resolução das disputas antes de abrir a rodada seguinte. O aplicativo não acompanha os turnos humanos no tabuleiro.
 
 ## Destino e movimento
 
@@ -42,9 +42,9 @@ Depois de concluída a **sexta rodada**, se o Entregador ainda não tiver entreg
 
 A escolha de destino não deve exigir que o jogador examine ferramentas, bancas ou outras oportunidades nas cidades: o aplicativo usa apenas dados já registrados e sorteios. Outros perfis podem ser definidos futuramente.
 
-O caminho físico entre a cidade atual e o destino não é relevante para as decisões do bot. Cada bot tem dois espaços físicos de reserva para remédios destinados à venda, mantidos durante toda a partida. O aplicativo não conta esses espaços nem registra os tipos dos remédios. Os remédios dos livros vêm da reserva geral e entram diretamente nos espaços indicados dos livros.
+O caminho físico entre a cidade atual e o destino não é relevante para as decisões do bot. Cada bot tem dois espaços físicos na própria reserva, mantidos durante toda a partida. O aplicativo registra quantos desses espaços estão ocupados, sem registrar os tipos dos remédios. Não registra os espaços livres do mercado da cidade. Os remédios dos livros vêm da reserva do jogo e entram diretamente nos espaços indicados dos livros.
 
-Durante o movimento, o bot executa nesta ordem: se não tiver remédio para venda na reserva física, pega o remédio do primeiro espaço livre da banca da cidade de destino e o guarda; tenta pegar e colocar remédios diretamente nos livros pela regra progressiva de 33,3%; e tem 70% de chance de pegar mais um remédio para o próximo espaço livre da banca de destino, somente se houver espaço em sua reserva física. O aplicativo salva o sorteio antes de exibir a instrução. O jogador executa as condições físicas sem informar ao aplicativo quantos remédios foram coletados.
+Durante o movimento, o bot tenta pegar e colocar remédios diretamente nos livros pela regra progressiva de 33,3%. Separadamente, tem 70% de chance de pegar **um** remédio da reserva do jogo e colocá-lo no espaço disponível mais à esquerda do mercado de destino. Se a ação secundária também levar ao mercado, a instrução de colocação aparece uma única vez. O aplicativo salva o sorteio antes de exibir as instruções. A indicação do livro mostra o remédio exigido no espaço a preencher com 80% de transparência.
 
 ## Prestígio e pontuação
 
@@ -83,9 +83,9 @@ Para ocupar o tabuleiro, retirar componentes de circulação e verificar as Rods
 | Total de marcadores de conhecimento retirados pelo bot | Verificar a Rod de conhecimento; os efeitos dos marcadores não são usados. |
 | Ação principal executada no turno | Excluir a mesma ação caso o bot ganhe uma disputa naquela rodada. |
 
-O aplicativo registra, para cada tipo de Rod, se as peças **dourada e prateada** ainda estão disponíveis. Registra também a retirada de Rods por jogadores humanos e bots, para manter esse estado atualizado. Ao cumprir uma condição, o bot solicita a Rod correspondente apenas uma vez. Se houver peça disponível, retira-se a dourada antes da prateada e o aplicativo registra a retirada; o bot consome a peça física sem receber seus pontos de vitória. A interface para registrar Rods retiradas por humanos deve exigir o mínimo de trabalho possível.
+O aplicativo registra, para cada tipo de Rod, se as peças **dourada e prateada** ainda estão disponíveis para as retiradas feitas pelos bots. Por enquanto, não registra Rods retiradas por jogadores humanos. Ao cumprir uma condição, o bot solicita a Rod correspondente apenas uma vez. Se houver peça disponível no registro, retira-se a dourada antes da prateada e o aplicativo registra a retirada; o bot consome a peça física sem receber seus pontos de vitória.
 
-O aplicativo mostra no registro da partida qual Rod física o bot deve retirar. O jogador informa a retirada de uma Rod humana escolhendo apenas sua condição; a cor decorre da disponibilidade registrada.
+O aplicativo orienta qual Rod física o bot deve retirar quando ele cumpre uma condição.
 
 | Condição para a Rod | Limiar do manual |
 | --- | ---: |
@@ -103,8 +103,8 @@ Os limiares acima vêm da seção **Rods of Asclepius** do manual, página 12. A
 
 | Ação | Regra inicial |
 | --- | --- |
-| **Sell Remedies** | Quando esta for a ação secundária disponível pela prioridade abaixo, o bot vende um ou mais remédios de sua reserva física conforme os espaços livres da banca. Se completar as vendas da banca, recolhe o token Market Stall e o aplicativo aumenta seu total de bancas obtidas. O bot não recebe nem controla dinheiro pela venda. |
-| **Buy a Recipe Book** | O bot mantém até dois livros abertos. Começa com um e, quando houver um espaço livre, compra um novo livro disponível. |
+| **Sell Remedies** | Quando esta for a ação secundária disponível pela prioridade abaixo, o bot coloca um remédio da reserva do jogo no espaço disponível mais à esquerda do mercado. Se a colocação já foi instruída pelo sorteio do movimento, não a repete. Se completar o mercado, recolhe seu token e o aplicativo aumenta o total de mercados atendidos. O bot não recebe nem controla dinheiro pela venda. |
+| **Buy a Recipe Book** | O bot mantém até dois livros abertos. Começa com um e, quando houver um espaço livre, compra o livro do topo. Há sempre livro disponível para essa compra. |
 | **Meet the Medicus** | O bot nunca realiza esta ação. |
 | **Deliver a Letter** | O bot entrega a carta somente quando a carta em sua posse corresponde à cidade visitada. |
 
@@ -119,10 +119,12 @@ Os limiares acima vêm da seção **Rods of Asclepius** do manual, página 12. A
 
 Ao registrar um livro novo, pedir ao usuário os remédios indicados em seus dois espaços. Em cada colocação, atualizar o espaço preenchido correspondente. Ao alcançar quatro livros concluídos, solicitar a Rod de livros uma única vez para aquele bot, seguindo a verificação física de disponibilidade descrita acima. Quando o bot chegar à cidade de destino da carta, solicitar a entrega, incrementar o total de cartas entregues e pedir ao usuário o destino da nova carta, diferente da cidade atual. Ao alcançar seis cartas entregues, solicitar a Rod de cartas uma única vez. Essas transições devem ser salvas antes de avançar a partida e não podem se repetir após reabrir o aplicativo.
 
-Quando houver espaço para um segundo livro, o bot pega o livro do topo. Durante o movimento, preenche primeiro o espaço ainda vazio do primeiro livro aberto; depois, os do segundo. O jogador informa os símbolos do livro novo e o prestígio de cada livro concluído, sem escolher a ação do bot. Se não houver o remédio exigido na reserva, registra a indisponibilidade e não preenche espaços nessa jogada. Se não houver nova carta ou livro disponível, registra a ausência e continua sem o componente.
+Quando houver espaço para um segundo livro, o bot pega o livro do topo. Durante o movimento, preenche primeiro o espaço ainda vazio do primeiro livro aberto; depois, os do segundo. O jogador informa os símbolos do livro novo e o prestígio de cada livro concluído, sem escolher a ação do bot. Se não houver o remédio exigido na reserva, registra a indisponibilidade e não preenche espaços nessa jogada. Ao entregar uma carta, o jogador informa o destino da próxima carta.
 
-Na escolha das ações secundárias da cidade visitada, a prioridade é: entregar a carta correspondente; pegar um livro quando houver menos de dois abertos e um livro disponível; caso contrário, vender remédios da reserva física na banca. A entrega e a reposição imediata de um livro concluído podem ocorrer na mesma jogada. O bot nunca executa Meet the Medicus.
-O aplicativo não solicita a escolha do remédio, do destino ou da ação do bot e não acompanha os espaços da reserva ou da banca. Após vender, o jogador confirma apenas se a banca foi completada; nesse caso recolhe o token e o aplicativo registra mais uma barraca para verificar as Rods.
+Na escolha das ações secundárias da cidade visitada, a prioridade é: entregar a carta correspondente; pegar o livro do topo quando houver menos de dois abertos; caso contrário, colocar um remédio da reserva do jogo no mercado. A entrega e a reposição imediata de um livro concluído podem ocorrer na mesma jogada. O bot nunca executa Meet the Medicus.
+O aplicativo não solicita a escolha do remédio, do destino ou da ação do bot. Não consulta os espaços do mercado. Imediatamente após instruir a colocação de um remédio, pergunta se o mercado foi completado e exige uma resposta: ✓ confirma; ✕ indica que não. A confirmação registra imediatamente mais um mercado atendido, mostra a contagem atualizada e orienta recolher seu token. Ao atingir cinco mercados, orienta recolher a Rod de bancas disponível. Cada resposta é salva e não pode ser aplicada outra vez ao retomar a partida. Probabilidades, sorteios e efeitos detalhados ficam nos logs técnicos, não na tela dos jogadores.
+
+Na tela, cada ação apresenta o título em negrito e a instrução abaixo. Uma colocação no mercado aparece uma única vez mesmo quando o sorteio do movimento e a ação secundária coincidem. O botão de avanço permanece desabilitado até responder sobre o mercado e informar todos os dados exigidos pela carta, pelo livro e pela ação principal.
 
 ## Ações principais
 
@@ -137,9 +139,8 @@ O bot escolhe **uma ação principal por turno**. Se vencer uma disputa de prest
 
 Os valores acima são **pesos para escolher uma única ação**, não testes independentes. Antes de cada escolha, retirar ações inelegíveis; numa ação de disputa, retirar também a ação usada no turno. Para cada ação restante, calcular `probabilidade = peso da ação / soma dos pesos elegíveis`. Essa normalização é repetida para a ação adicional de uma disputa. Por exemplo, com pesos 40, 50, 30 e 10, as chances normalizadas são 40/130, 50/130, 30/130 e 10/130.
 
-O aplicativo não consulta previamente a oferta da cidade. Usa os tipos já registrados para ponderar Buy Instruments e a presença de outras figuras que acompanha. Se uma ação sorteada não puder ser executada com os componentes físicos disponíveis, o jogador sinaliza a indisponibilidade e o aplicativo sorteia outra ação entre as restantes. Após a compra, o jogador registra somente o tipo dos instrumentos efetivamente retirados. A condição de peso 60% considera outra figura conhecida na cidade (barbeiro bot ou Medicus na cidade inicial registrada); a presença de barbeiros humanos ou o movimento posterior do Medicus não é acompanhada automaticamente.
+Após mostrar o movimento do bot e antes de sortear a ação principal, o aplicativo pergunta se há outro barbeiro ou o Medicus na cidade. Usa a resposta e os tipos já registrados para ponderar Buy Instruments. O objetivo é reunir os sete tipos diferentes; tipos já obtidos não podem ser registrados novamente. O aplicativo não consulta previamente a oferta da cidade. Se não houver no local nenhum tipo ainda ausente, o jogador sinaliza a indisponibilidade e o aplicativo sorteia outra ação entre as restantes. Após a compra, o jogador registra os tipos efetivamente retirados. Ao completar seis tipos diferentes, o bot pode recolher a Rod de instrumentos disponível.
 
 ## Questões para refinamento
 
-- Refinar como o aplicativo acompanhará a posição do Medicus após a primeira rodada e a presença de figuras humanas para aplicar o peso 60% de Buy Instruments sem aumentar o trabalho do jogador.
 - Avaliar futuramente a contagem final dos pontos da partida no aplicativo; a ideia ainda não faz parte das regras dos bots.

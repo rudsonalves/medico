@@ -18,7 +18,7 @@ Referência: [backlog do início da partida](04-inicio-da-partida.md).
 ## Estado para as rodadas
 
 - [x] Definir o estado mínimo da rodada e de cada bot para executar as regras de [BOT_RULES.md](../BOT_RULES.md), incluindo destino e carta atuais, entregas, desvios do Entregador, ações já executadas e progresso dos demais componentes acompanhados.
-- [x] Registrar, por tipo, a disponibilidade das Rods dourada e prateada e as retiradas por bots e jogadores humanos. Definir uma entrada simples para as retiradas humanas.
+- [x] Registrar, por tipo, a disponibilidade das Rods dourada e prateada e as retiradas por bots. O registro de retiradas humanas foi retirado do escopo atual.
 - [x] Persistir o estado após cada transição confirmada e restaurar a etapa pendente sem repetir sorteios ou efeitos.
 
 ## Destino e movimento

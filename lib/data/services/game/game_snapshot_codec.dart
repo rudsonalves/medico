@@ -4,7 +4,7 @@ import '../../../domain/setup/setup_state.dart';
 import 'game_progress_codec.dart';
 
 class GameSnapshotCodec {
-  static const version = 6;
+  static const version = 7;
 
   String encode(InitialGameState game) {
     if (game.bots.any((bot) => !bot.resourcesReady || bot.strategy == null)) {
@@ -42,6 +42,7 @@ class GameSnapshotCodec {
             data['version'] != 3 &&
             data['version'] != 4 &&
             data['version'] != 5 &&
+            data['version'] != 6 &&
             data['version'] != version)) {
       throw const FormatException('Versão da partida não suportada.');
     }
