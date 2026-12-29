@@ -27,8 +27,6 @@ class SetupBotSelection extends StatelessWidget {
           padding: const EdgeInsets.only(bottom: 10),
           child: Row(
             children: [
-              Text('Bot ${index + 1}:'),
-              const SizedBox(width: 12),
               TextButton(
                 key: ValueKey('select-bot-$index'),
                 onPressed: () => onSelectBot(index),

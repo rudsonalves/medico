@@ -252,7 +252,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.textContaining('Confirme suas escolhas'), findsNothing);
-      expect(find.text('1º · Medicus'), findsOneWidget);
+      expect(find.text('Medicus'), findsOneWidget);
       expect(find.text('Reiniciar preparação'), findsOneWidget);
       await tester.ensureVisible(find.text('Reiniciar preparação'));
       await tester.pump();

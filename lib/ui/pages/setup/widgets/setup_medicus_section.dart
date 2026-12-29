@@ -17,10 +17,6 @@ class SetupMedicusSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          '1º · Medicus',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
         SetupResultTile(
           name: 'Medicus',
           barberAsset: 'assets/barbers/medicus.png',

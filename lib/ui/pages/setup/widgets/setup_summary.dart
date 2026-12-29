@@ -27,8 +27,6 @@ class SetupSummary extends StatelessWidget {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('Bot ${index + 1}'),
-                const SizedBox(width: 4),
                 Image.asset(
                   game.bots[index].color.asset,
                   width: 32,

@@ -10,7 +10,9 @@ import 'package:medico/domain/setup/setup_state.dart';
 import 'package:medico/ui/pages/game/game_page.dart';
 import 'package:medico/ui/pages/game/viewmodel/game_viewmodel.dart';
 import 'package:medico/ui/pages/game/widgets/bot_movement.dart';
+import 'package:medico/ui/pages/game/widgets/bot_status_metric.dart';
 import 'package:medico/ui/pages/game/widgets/book_fill_cue.dart';
+import 'package:medico/ui/pages/game/widgets/restart_confirmation_dialog.dart';
 import 'package:medico/ui/components/recipe_book.dart';
 
 class MemoryRepository implements ActiveGameRepository {
@@ -81,6 +83,31 @@ void main() {
     },
   );
 
+  testWidgets('settings opens restart confirmation without a page button', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: GamePage(
+          createViewmodel: () => GameViewModel(
+            prepared.withProgress(GameProgress.start(prepared)),
+            repository: MemoryRepository(),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Reiniciar preparação'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('game-settings')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reiniciar preparação'));
+    await tester.pumpAndSettle();
+    expect(find.byType(RestartConfirmationDialog), findsOneWidget);
+    expect(find.text('A partida atual será removida.'), findsOneWidget);
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+    expect(find.byType(RestartConfirmationDialog), findsNothing);
+  });
+
   testWidgets('game panel presents Medicus, then the first bot', (
     tester,
   ) async {
@@ -101,6 +128,20 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('start-bot-0')));
     await tester.pumpAndSettle();
     expect(find.text('Arven'), findsOneWidget);
+    expect(find.byType(BotStatusMetric), findsNWidgets(8));
+    expect(find.text('Prestígio 1'), findsNothing);
+    expect(find.text('Livros abertos'), findsNothing);
+    expect(find.text('Mercados 0'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(RecipeBook),
+        matching: find.byWidgetPredicate(
+          (widget) => widget is Opacity && widget.opacity == 0.2,
+        ),
+      ),
+      findsNWidgets(2),
+    );
+    expect(find.text('Prestígio do livro concluído'), findsNothing);
     expect(repository.saved!.progress!.pendingDestination, isNotNull);
     expect(repository.saved!.progress!.pendingTurn, isNull);
     final movement = find.byType(BotMovement);
@@ -120,10 +161,26 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Presença na cidade'), findsOneWidget);
+    expect(find.text('Rodada 1 de 9'), findsOneWidget);
+    expect(find.byType(AppBar), findsOneWidget);
+    expect(find.text('Continuar'), findsNothing);
     expect(find.text('Mercado'), findsNothing);
-    await tester.tap(find.byKey(const ValueKey('other-figure-no')));
+    final noButton = tester.widget<IconButton>(
+      find.byKey(const ValueKey('other-figure-no')),
+    );
+    final yesButton = tester.widget<IconButton>(
+      find.byKey(const ValueKey('other-figure-yes')),
+    );
+    expect(noButton.style!.backgroundColor!.resolve({})!.a, 1);
+    expect(
+      yesButton.style!.backgroundColor!.resolve({})!.a,
+      closeTo(0.2, 0.01),
+    );
+    await tester.ensureVisible(find.byKey(const ValueKey('other-figure-yes')));
+    await tester.tap(find.byKey(const ValueKey('other-figure-yes')));
     await tester.pumpAndSettle();
     expect(repository.saved!.progress!.pendingTurn, isNotNull);
+    expect(repository.saved!.progress!.pendingTurn!.otherFigurePresent, isTrue);
     expect(find.text('Mercado'), findsOneWidget);
     expect(
       tester.widget<Text>(find.text('Mercado')).style?.fontWeight,
@@ -361,18 +418,26 @@ void main() {
         ),
       ),
     );
-    expect(find.text('Próxima rodada'), findsOneWidget);
+    expect(find.text('Ir para disputas'), findsOneWidget);
     expect(find.text('Turnos humanos concluídos'), findsNothing);
     expect(
       tester
           .widget<FilledButton>(find.byKey(const ValueKey('advance-bot')))
           .onPressed,
-      isNull,
+      isNotNull,
     );
     await tester.ensureVisible(find.byKey(const ValueKey('market-no')));
     await tester.tap(find.byKey(const ValueKey('market-no')));
     await tester.pumpAndSettle();
     expect(repository.saved!.progress!.pendingTurn!.marketAnswered, isTrue);
+    expect(repository.saved!.progress!.bots.single.marketStalls, 0);
+    expect(find.byKey(const ValueKey('market-yes')), findsOneWidget);
+    expect(find.byKey(const ValueKey('market-no')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('market-yes')));
+    await tester.pumpAndSettle();
+    expect(repository.saved!.progress!.bots.single.marketStalls, 1);
+    await tester.tap(find.byKey(const ValueKey('market-no')));
+    await tester.pumpAndSettle();
     expect(repository.saved!.progress!.bots.single.marketStalls, 0);
     expect(
       tester
@@ -385,6 +450,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(repository.saved!.progress!.phase, GamePhase.disputes);
     expect(find.text('Turnos humanos concluídos'), findsNothing);
+    expect(find.textContaining('Medicus venceu'), findsOneWidget);
+    expect(find.textContaining('Arven venceu'), findsOneWidget);
+    await tester.ensureVisible(find.text('Concluir disputas e rodada'));
+    await tester.tap(find.text('Concluir disputas e rodada'));
+    await tester.pumpAndSettle();
+    expect(repository.saved!.progress!.round, 2);
+    expect(repository.saved!.progress!.medicusPrestige, 4);
   });
 
   testWidgets('missing book remedy is shown with 80 percent transparency', (
@@ -464,10 +536,10 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('market-yes')));
     await tester.pumpAndSettle();
     expect(repository.saved!.progress!.bots.single.marketStalls, 5);
-    expect(find.text('O mercado foi completado?'), findsNothing);
+    expect(find.text('O mercado foi completado?'), findsOneWidget);
     expect(find.textContaining('Recolha o token do mercado'), findsOneWidget);
     expect(
-      find.textContaining('Mercados atendidos pelo bot: 5'),
+      find.textContaining('Mercados atendidos por Arven: 5'),
       findsOneWidget,
     );
     expect(find.text('Recolha a Rod de bancas.'), findsOneWidget);

@@ -104,8 +104,9 @@ void main() {
       find.text('Quantos jogadores humanos participarão?'),
       findsOneWidget,
     );
-    expect(find.text('Bot 1:'), findsOneWidget);
-    expect(find.text('Bot 2:'), findsOneWidget);
+    expect(find.byKey(const ValueKey('select-bot-0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('select-bot-1')), findsOneWidget);
+    expect(find.textContaining('Bot 1'), findsNothing);
     final placeholder = tester.widget<Image>(
       find.descendant(
         of: find.byKey(const ValueKey('select-bot-0')),
@@ -168,17 +169,17 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sortear cidades'));
     await tester.pump();
-    expect(find.text('1º · Medicus'), findsOneWidget);
+    expect(find.text('Medicus'), findsOneWidget);
     expect(find.text('Arven'), findsNothing);
     expect(find.byKey(const ValueKey('human-city-0-1')), findsNothing);
     expect(find.text('Confirmar preparação'), findsNothing);
     expect(find.text('Preparação concluída'), findsNothing);
 
     expect(find.byKey(const ValueKey('delivery-letter-0')), findsNothing);
-    await tester.ensureVisible(find.text('Preparar bot 1'));
-    await tester.tap(find.text('Preparar bot 1'));
+    await tester.ensureVisible(find.text('Preparar barbeiro'));
+    await tester.tap(find.text('Preparar barbeiro'));
     await tester.pump();
-    expect(find.text('2º · Bot 1 · Arven'), findsOneWidget);
+    expect(find.text('Arven'), findsOneWidget);
     expect(find.textContaining('Toque na flâmula da carta'), findsOneWidget);
     expect(find.textContaining('tabuleiro do jogador'), findsNothing);
     expect(find.byKey(const ValueKey('delivery-letter-0')), findsOneWidget);
@@ -211,7 +212,7 @@ void main() {
     expect(find.byKey(const ValueKey('letter-banner')), findsOneWidget);
     expect(find.byKey(const ValueKey('recipe-book-0')), findsOneWidget);
     expect(find.byKey(const ValueKey('book-remedy-0')), findsOneWidget);
-    expect(find.text('2º · Bot 1 · Arven'), findsOneWidget);
+    expect(find.text('Arven'), findsOneWidget);
 
     for (final slot in [0, 1]) {
       final remedy = slot == 0 ? 'alraunes' : 'marigolds';
@@ -240,8 +241,8 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Próximo bot'));
     await tester.pumpAndSettle();
-    expect(find.text('2º · Bot 2 · Belina'), findsOneWidget);
-    expect(find.text('2º · Bot 1 · Arven'), findsOneWidget);
+    expect(find.text('Belina'), findsOneWidget);
+    expect(find.text('Arven'), findsOneWidget);
     await tester.ensureVisible(find.byKey(const ValueKey('letter-banner')));
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('letter-banner')));

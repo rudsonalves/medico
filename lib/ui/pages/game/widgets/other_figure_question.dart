@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'bot_action_instruction.dart';
 
-class OtherFigureQuestion extends StatelessWidget {
+class OtherFigureQuestion extends StatefulWidget {
   final bool saving;
   final ValueChanged<bool> onAnswer;
 
@@ -11,6 +11,13 @@ class OtherFigureQuestion extends StatelessWidget {
     required this.saving,
     required this.onAnswer,
   });
+
+  @override
+  State<OtherFigureQuestion> createState() => _OtherFigureQuestionState();
+}
+
+class _OtherFigureQuestionState extends State<OtherFigureQuestion> {
+  bool _otherFigurePresent = false;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -25,10 +32,17 @@ class OtherFigureQuestion extends StatelessWidget {
         children: [
           IconButton.filled(
             key: const ValueKey('other-figure-yes'),
-            onPressed: saving ? null : () => onAnswer(true),
+            onPressed: widget.saving
+                ? null
+                : () {
+                    setState(() => _otherFigurePresent = true);
+                    widget.onAnswer(true);
+                  },
             tooltip: 'Sim, há outra figura',
             style: IconButton.styleFrom(
-              backgroundColor: Colors.green,
+              backgroundColor: Colors.green.withValues(
+                alpha: _otherFigurePresent ? 1 : 0.2,
+              ),
               foregroundColor: Colors.white,
             ),
             icon: const Icon(Icons.check),
@@ -36,10 +50,17 @@ class OtherFigureQuestion extends StatelessWidget {
           const SizedBox(width: 8),
           IconButton.filled(
             key: const ValueKey('other-figure-no'),
-            onPressed: saving ? null : () => onAnswer(false),
+            onPressed: widget.saving
+                ? null
+                : () {
+                    setState(() => _otherFigurePresent = false);
+                    widget.onAnswer(false);
+                  },
             tooltip: 'Não há outra figura',
             style: IconButton.styleFrom(
-              backgroundColor: Colors.red,
+              backgroundColor: Colors.red.withValues(
+                alpha: _otherFigurePresent ? 0.2 : 1,
+              ),
               foregroundColor: Colors.white,
             ),
             icon: const Icon(Icons.close),

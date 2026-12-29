@@ -1,5 +1,47 @@
 # Changelog
 
+## 2026/12/29 - app/gaming-02
+
+Refined the bot turn and end-of-round flows. The game now calculates prestige from recipe books and instruments, tracks the Medicus across rounds, and lets players correct market completion during a turn. The game and setup screens were updated to reflect these rules.
+
+1. **`lib/domain/game`**
+
+   * Removed instrument availability from bot action selection. Buying instruments has a weight of 40, rising to 60 when another figure is present. A purchase can include an optional second instrument in that case, and both instruments may be of the same type.
+   * Added `InstrumentRules` to count copies by type and order distinct types by first acquisition. Positions 2, 4, and 6 award 1, 2, and 1 prestige per copy, respectively. Each purchase applies only the additional prestige it earns. The instrument Rod still requires six distinct types.
+   * Made recipe completion award one prestige for different remedies or two for matching remedies. Removed manual book prestige input, action rerolls for unavailable actions, and the option to skip a planned book fill.
+   * Made market completion optional and reversible during the turn. Reversing a confirmation decrements the stall count and restores the market Rod to the supply when that confirmation awarded it. Repeating the same response leaves the count unchanged.
+   * Added Medicus prestige and a per-round win flag to game progress. The Medicus starts each round with a gain of two prestige, moves one city clockwise from round to round, and loses one prestige when a win is recorded. The win makes a knowledge marker available in that city and can be recorded once per round.
+
+2. **`lib/data/services/game/game_progress_codec.dart`**
+
+   * Persisted the Medicus prestige and win flag. For older snapshots, derived these values from the round number and recorded Medicus victories. Added validation for negative Medicus prestige.
+
+3. **`lib/ui/pages/game` and `lib/ui/components/recipe_book.dart`**
+
+   * Moved the round counter into the app bar and restart into a settings menu with a confirmation dialog. Updated turn navigation to identify the transition to disputes.
+   * Added a bot summary with eight icon-based counters and compact previews of open recipe books. Made book scale and unfilled-slot opacity configurable, updated the fill cue to point to the highlighted slot, and displayed completed books with their calculated prestige. Deleted the unused `NumberChoice` widget.
+   * Replaced instrument dropdowns with a seven-icon dialog and added a collection preview with copy counts and prestige markers. Players can clear the optional second instrument, and the screen prompts for an available Rod when the selection reaches six distinct types. Updated the instrument and apprentice action icons.
+   * Kept the market controls visible with incomplete selected by default. Changing the response preserves the current letter, recipe, and instrument selections. Updated the other-figure prompt to highlight the selected response.
+   * Displayed the Medicus’s calculated city and each eligible figure’s prestige on the dispute screen. Replaced manual Medicus city selection with a direct win action and a knowledge-marker instruction. Players can close the round with zero recorded wins.
+   * Updated the view model to remove the action rejection and book-fill skip intents and to register Medicus wins using the game state.
+
+4. **`assets/instruments` and `lib/ui/pages/setup/widgets`**
+
+   * Added `tool-00.png` as the generic instrument icon and updated the seven instrument-type images.
+   * Removed numbered labels from bot selection, preparation, and the setup summary. Added barber icons to the preparation buttons and an arrow for the transition to final instructions.
+
+5. **`docs/BOT_RULES.md`**
+
+   * Updated the rules for Medicus prestige and dispute recording, duplicate instrument purchases and collection scoring, automatic recipe prestige, and reversible market completion.
+
+6. **`test`**
+
+   * Updated action-selection tests for the revised eligibility rules. Added coverage for recipe prestige, duplicate instrument purchases, Medicus prestige across rounds and snapshot restoration, and market confirmation, reversal, and reconfirmation.
+   * Added instrument scoring and widget tests for acquisition order, copy counts, and icon selection. Updated gameplay, setup, and persistence widget tests for the bot summary, restart dialog, market controls, optional dispute recording, and revised setup labels.
+
+### Conclusion
+
+The game now derives prestige from recorded play and keeps round state synchronized with board actions. Players can record the outcomes that occur, correct a market result during the turn, and resume with those decisions preserved.
 ## 2026/12/28 - app/gaming-01
 
 Reworked the match flow around the physical board. Players can activate bots in either order after the Medicus opens the round, confirm what is present in the destination city, and proceed directly to disputes after the final bot. The game screen now uses component artwork to guide physical actions and saves decisions and confirmations as play progresses.

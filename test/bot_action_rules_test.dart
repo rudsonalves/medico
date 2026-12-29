@@ -17,7 +17,6 @@ class FixedRandom implements Random {
 void main() {
   test('normalizes only eligible actions and excludes previous action', () {
     const context = BotActionContext(
-      newInstrumentTypesAvailable: 2,
       otherFigurePresent: true,
       canTrainApprentice: true,
       nextApprenticeCost: 4,
@@ -42,16 +41,16 @@ void main() {
     expect(extra.weights.containsKey(chosen.action), isFalse);
   });
 
-  test('money remains eligible when no physical action is available', () {
+  test('money remains eligible when instruments are excluded', () {
     final chosen = BotActionRules.choose(
       context: const BotActionContext(
-        newInstrumentTypesAvailable: 0,
         otherFigurePresent: false,
         canTrainApprentice: false,
         nextApprenticeCost: 6,
         favorCardAvailable: false,
       ),
       random: FixedRandom(0),
+      excluded: BotMainAction.buyInstruments,
     );
     expect(chosen.action, BotMainAction.takeMoney);
   });

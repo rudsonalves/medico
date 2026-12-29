@@ -8,6 +8,8 @@ class GameProgressCodec {
     'round': value.round,
     'phase': value.phase.name,
     'botIndex': value.botIndex,
+    'medicusPrestige': value.medicusPrestige,
+    'medicusWonThisRound': value.medicusWonThisRound,
     'bots': [
       for (final bot in value.bots)
         {
@@ -218,6 +220,23 @@ class GameProgressCodec {
         round: data['round'] as int,
         phase: phase == GamePhase.humans ? GamePhase.disputes : phase,
         botIndex: data['botIndex'] as int,
+        medicusPrestige:
+            data['medicusPrestige'] as int? ??
+            2 * (data['round'] as int) -
+                (data['logs'] as List)
+                    .where(
+                      (entry) => (entry as String).contains(
+                        'Medicus venceu na cidade',
+                      ),
+                    )
+                    .length,
+        medicusWonThisRound:
+            data['medicusWonThisRound'] as bool? ??
+            (data['logs'] as List).any(
+              (entry) => (entry as String).startsWith(
+                'Rodada ${data['round']}: Medicus venceu na cidade',
+              ),
+            ),
         bots: List.unmodifiable(bots),
         rods: Map.unmodifiable(rods),
         logs: List<String>.unmodifiable((data['logs'] as List).cast<String>()),
@@ -254,6 +273,7 @@ class GameProgressCodec {
           bots.any((bot) => bot.saleRemedies < 0 || bot.saleRemedies > 2) ||
           result.round < 1 ||
           result.round > roundCount ||
+          result.medicusPrestige < 0 ||
           result.botIndex < 0 ||
           result.botIndex >= botCount ||
           (plan != null &&

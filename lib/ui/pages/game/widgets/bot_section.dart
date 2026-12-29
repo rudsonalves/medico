@@ -9,9 +9,10 @@ import '/ui/pages/setup/widgets/setup_dialogs.dart';
 import 'book_fill_cue.dart';
 import 'bot_action_instruction.dart';
 import 'bot_movement.dart';
+import 'bot_status.dart';
 import 'instrument_choice.dart';
+import 'instrument_collection.dart';
 import 'main_action_icon.dart';
-import 'number_choice.dart';
 import 'other_figure_question.dart';
 
 class BotSection extends StatelessWidget {
@@ -22,25 +23,20 @@ class BotSection extends StatelessWidget {
   final bool saving;
   final bool needsNewLetter;
   final bool needsNewBook;
-  final bool needsMarketAnswer;
   final List<int> completedBookIndices;
   final City? newLetter;
   final Remedy? firstRemedy;
   final Remedy? secondRemedy;
   final int? instrument;
   final int? secondInstrument;
-  final Map<int, int> bookPrestige;
   final VoidCallback onPlan;
   final ValueChanged<bool> onOtherFigurePresent;
   final VoidCallback onComplete;
-  final VoidCallback onRejectAction;
-  final VoidCallback onSkipBookFill;
   final ValueChanged<City?> onNewLetter;
   final ValueChanged<Remedy?> onFirstRemedy;
   final ValueChanged<Remedy?> onSecondRemedy;
   final ValueChanged<int?> onInstrument;
   final ValueChanged<int?> onSecondInstrument;
-  final void Function(int bookIndex, int? value) onBookPrestige;
   final VoidCallback onMarketComplete;
   final VoidCallback onMarketIncomplete;
 
@@ -53,25 +49,20 @@ class BotSection extends StatelessWidget {
     required this.saving,
     required this.needsNewLetter,
     required this.needsNewBook,
-    required this.needsMarketAnswer,
     required this.completedBookIndices,
     required this.newLetter,
     required this.firstRemedy,
     required this.secondRemedy,
     required this.instrument,
     required this.secondInstrument,
-    required this.bookPrestige,
     required this.onPlan,
     required this.onOtherFigurePresent,
     required this.onComplete,
-    required this.onRejectAction,
-    required this.onSkipBookFill,
     required this.onNewLetter,
     required this.onFirstRemedy,
     required this.onSecondRemedy,
     required this.onInstrument,
     required this.onSecondInstrument,
-    required this.onBookPrestige,
     required this.onMarketComplete,
     required this.onMarketIncomplete,
   });
@@ -82,23 +73,19 @@ class BotSection extends StatelessWidget {
     final bot = progress.bots[index];
     final plan = progress.pendingTurn;
     final destination = progress.pendingDestination;
+
     if (destination != null) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Image.asset(barberAsset, width: 40, height: 40),
-              const SizedBox(width: 8),
-              Text(botName),
-            ],
-          ),
+          BotStatus(bot: bot, botName: botName, barberAsset: barberAsset),
           if (!progress.pendingExtra)
             BotMovement(
               barberAsset: barberAsset,
               origin: bot.city,
               destination: destination.destination,
             ),
+          const Divider(),
           OtherFigureQuestion(
             saving: saving,
             onAnswer: onOtherFigurePresent,
@@ -110,13 +97,7 @@ class BotSection extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Image.asset(barberAsset, width: 40, height: 40),
-              const SizedBox(width: 8),
-              Text(botName),
-            ],
-          ),
+          BotStatus(bot: bot, botName: botName, barberAsset: barberAsset),
           FilledButton(
             onPressed: saving ? null : onPlan,
             child: const Text('Sortear ações do bot'),
@@ -128,21 +109,17 @@ class BotSection extends StatelessWidget {
     final marketAction = plan.reservePickup || plan.marketSale || sell;
     final canAdvance =
         !saving &&
-        (!needsMarketAnswer || plan.marketAnswered) &&
         (!needsNewLetter ||
             (newLetter != null && newLetter != plan.destination)) &&
         (!needsNewBook || (firstRemedy != null && secondRemedy != null)) &&
-        completedBookIndices.every((index) => (bookPrestige[index] ?? 0) > 0) &&
         (plan.mainAction != BotMainAction.buyInstruments || instrument != null);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Image.asset(barberAsset, width: 40, height: 40),
-            const SizedBox(width: 8),
-            Text('$botName${plan.extra ? ' · bônus' : ''}'),
-          ],
+        BotStatus(
+          bot: bot,
+          botName: '$botName${plan.extra ? ' · bônus' : ''}',
+          barberAsset: barberAsset,
         ),
         if (!plan.extra) ...[
           BotMovement(
@@ -151,6 +128,7 @@ class BotSection extends StatelessWidget {
             destination: plan.destination,
           ),
         ],
+        const Divider(),
         if (marketAction) ...[
           BotActionInstruction(
             title: 'Mercado',
@@ -161,38 +139,51 @@ class BotSection extends StatelessWidget {
               height: 42,
             ),
           ),
-          if (!plan.marketAnswered)
-            Row(
-              children: [
-                const Expanded(child: Text('O mercado foi completado?')),
-                IconButton.filled(
-                  key: const ValueKey('market-yes'),
-                  onPressed: saving ? null : onMarketComplete,
-                  tooltip: 'Sim, mercado completado',
-                  style: IconButton.styleFrom(
-                    backgroundColor: Colors.green,
-                    foregroundColor: Colors.white,
-                  ),
-                  icon: const Icon(Icons.check),
+          Row(
+            children: [
+              const Expanded(child: Text('O mercado foi completado?')),
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.grey.withValues(alpha: .2),
+                  borderRadius: BorderRadius.circular(20),
                 ),
-                const SizedBox(width: 8),
-                IconButton.filled(
-                  key: const ValueKey('market-no'),
-                  onPressed: saving ? null : onMarketIncomplete,
-                  tooltip: 'Não, mercado incompleto',
-                  style: IconButton.styleFrom(
-                    backgroundColor: Colors.red,
-                    foregroundColor: Colors.white,
-                  ),
-                  icon: const Icon(Icons.close),
+                child: Row(
+                  children: [
+                    IconButton.filled(
+                      key: const ValueKey('market-yes'),
+                      onPressed: saving ? null : onMarketComplete,
+                      tooltip: 'Sim, mercado completado',
+                      style: IconButton.styleFrom(
+                        backgroundColor: Colors.green.withValues(
+                          alpha: plan.marketRecorded ? 1 : 0.2,
+                        ),
+                        foregroundColor: Colors.white,
+                      ),
+                      icon: const Icon(Icons.check),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton.filled(
+                      key: const ValueKey('market-no'),
+                      onPressed: saving ? null : onMarketIncomplete,
+                      tooltip: 'Não, mercado incompleto',
+                      style: IconButton.styleFrom(
+                        backgroundColor: Colors.red.withValues(
+                          alpha: plan.marketRecorded ? 0.2 : 1,
+                        ),
+                        foregroundColor: Colors.white,
+                      ),
+                      icon: const Icon(Icons.close),
+                    ),
+                  ],
                 ),
-              ],
-            )
-          else if (plan.marketRecorded) ...[
+              ),
+            ],
+          ),
+          if (plan.marketRecorded) ...[
             BotActionInstruction(
               title: 'Mercado completado',
               description:
-                  'Recolha o token do mercado. Mercados atendidos pelo bot: ${bot.marketStalls}.',
+                  'Recolha o token do mercado. Mercados atendidos por $botName: ${bot.marketStalls}.',
               icon: Image.asset(
                 'assets/market_stalls/market-stall.png',
                 width: 42,
@@ -211,9 +202,8 @@ class BotSection extends StatelessWidget {
                   height: 52,
                 ),
               ),
-          ] else ...[
-            const Icon(Icons.close, color: Colors.red),
           ],
+          const Divider(),
         ],
         if (plan.bookSlots.isNotEmpty)
           const BotActionInstruction(
@@ -227,6 +217,7 @@ class BotSection extends StatelessWidget {
             bookIndex: bookIndex,
             slot: slot,
           ),
+        if (plan.bookSlots.isNotEmpty) const Divider(),
         if (needsNewLetter) ...[
           const BotActionInstruction(
             title: 'Entrega de carta',
@@ -239,6 +230,7 @@ class BotSection extends StatelessWidget {
                 ? null
                 : () => _selectLetter(context, index, plan.destination),
           ),
+          const Divider(),
         ],
         if (needsNewBook) ...[
           const BotActionInstruction(
@@ -251,57 +243,64 @@ class BotSection extends StatelessWidget {
                 ? null
                 : (slot) => _selectRemedy(context, index, slot),
           ),
+          const Divider(),
         ],
-        if (plan.bookSlots.isNotEmpty)
-          TextButton(
-            onPressed: saving ? null : onSkipBookFill,
-            child: const Text('Remédio do livro indisponível na reserva geral'),
-          ),
-        for (final bookIndex in completedBookIndices)
-          NumberChoice(
-            label: 'Prestígio do livro ${bookIndex + 1} concluído',
-            value: bookPrestige[bookIndex],
-            max: 5,
-            onChanged: (value) => onBookPrestige(bookIndex, value),
-            enabled: !saving,
-          ),
+        for (final bookIndex in completedBookIndices) ...[
+          RecipeBook(remedies: bot.books[bookIndex].remedies),
+          Text('Livro concluído: +${bot.books[bookIndex].prestige} prestígio.'),
+        ],
         BotActionInstruction(
           title: _actionLabel(plan.mainAction),
           description: _actionDescription(plan.mainAction),
-          icon: MainActionIcon(action: plan.mainAction),
+          icon: MainActionIcon(
+            action: plan.mainAction,
+            barberAsset: barberAsset,
+          ),
         ),
         if (plan.mainAction == BotMainAction.buyInstruments) ...[
-          if (plan.actionWeights[BotMainAction.buyInstruments] == 60)
-            const Text(
-              'Há outra figura na cidade: pegue dois instrumentos de tipos diferentes, se disponíveis.',
-            ),
-          const Text(
-            'Ao reunir seis tipos diferentes, recolha a Rod de instrumentos disponível.',
+          InstrumentCollection(
+            instruments: [
+              ...bot.instruments,
+              ?instrument,
+              ?secondInstrument,
+            ],
           ),
           InstrumentChoice(
-            label: 'Instrumento diferente dos já obtidos',
+            label: 'Instrumento obtido',
             value: instrument,
-            availableTypes: [
-              for (var type = 1; type <= 7; type++)
-                if (!bot.instruments.contains(type) && type != secondInstrument)
-                  type,
-            ],
             onChanged: onInstrument,
             enabled: !saving,
           ),
           if (plan.actionWeights[BotMainAction.buyInstruments] == 60)
             InstrumentChoice(
-              label: 'Segundo instrumento, se disponível',
+              label: 'Segundo instrumento',
               value: secondInstrument,
-              availableTypes: [
-                for (var type = 1; type <= 7; type++)
-                  if (!bot.instruments.contains(type) && type != instrument)
-                    type,
-              ],
               onChanged: onSecondInstrument,
               enabled: !saving,
+              optional: true,
+            ),
+          if (!bot.claimedRods.contains(RodKind.instruments) &&
+              progress.rods[RodKind.instruments]!.available &&
+              bot.instruments.toSet().length < 6 &&
+              {
+                    ...bot.instruments,
+                    if (instrument != null) instrument,
+                    if (secondInstrument != null) secondInstrument,
+                  }.length >=
+                  6)
+            BotActionInstruction(
+              title: 'Rod de instrumentos',
+              description: 'Recolha a Rod de instrumentos.',
+              icon: Image.asset(
+                progress.rods[RodKind.instruments]!.gold
+                    ? 'assets/rods_of_asclepius/goldRod.png'
+                    : 'assets/rods_of_asclepius/silverRod.png',
+                width: 36,
+                height: 52,
+              ),
             ),
         ],
+        const Divider(),
         FilledButton.icon(
           key: const ValueKey('advance-bot'),
           onPressed: canAdvance ? onComplete : null,
@@ -313,14 +312,9 @@ class BotSection extends StatelessWidget {
           label: Text(
             plan.extra
                 ? 'Continuar disputa'
-                : nextBot?.name ?? 'Próxima rodada',
+                : nextBot?.name ?? 'Ir para disputas',
           ),
         ),
-        if (plan.mainAction != BotMainAction.takeMoney)
-          TextButton(
-            onPressed: saving ? null : onRejectAction,
-            child: const Text('Ação indisponível no tabuleiro'),
-          ),
       ],
     );
   }
@@ -333,9 +327,10 @@ class BotSection extends StatelessWidget {
   };
 
   String _actionDescription(BotMainAction action) => switch (action) {
-    BotMainAction.buyInstruments => 'Pegue um instrumento de tipo ainda ausente entre os sete do bot e registre abaixo. Se não houver nenhum disponível nesta cidade, recuse esta ação.',
+    BotMainAction.buyInstruments =>
+      'Pegue os instrumentos e registre seus tipos abaixo.',
     BotMainAction.trainApprentice => 'Coloque um aprendiz na cidade.',
-    BotMainAction.takeFavorCard => 'Pegue a carta do topo.',
+    BotMainAction.takeFavorCard => 'Pegue uma carta de favor.',
     BotMainAction.takeMoney => 'Pegue o dinheiro indicado no tabuleiro.',
   };
 

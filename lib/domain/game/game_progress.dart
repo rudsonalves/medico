@@ -9,6 +9,7 @@ import 'rod_supply.dart';
 export 'bot_progress.dart';
 export 'bot_turn_plan.dart';
 export 'game_phase.dart';
+export 'instrument_rules.dart';
 export 'recipe_progress.dart';
 export 'rod_kind.dart';
 export 'rod_supply.dart';
@@ -17,6 +18,8 @@ class GameProgress {
   final int round;
   final GamePhase phase;
   final int botIndex;
+  final int medicusPrestige;
+  final bool medicusWonThisRound;
   final List<BotProgress> bots;
   final Map<RodKind, RodSupply> rods;
   final List<String> logs;
@@ -31,6 +34,8 @@ class GameProgress {
     required this.round,
     required this.phase,
     required this.botIndex,
+    this.medicusPrestige = 2,
+    this.medicusWonThisRound = false,
     required this.bots,
     required this.rods,
     required this.logs,
@@ -46,6 +51,8 @@ class GameProgress {
     int? round,
     GamePhase? phase,
     int? botIndex,
+    int? medicusPrestige,
+    bool? medicusWonThisRound,
     List<BotProgress>? bots,
     Map<RodKind, RodSupply>? rods,
     List<String>? logs,
@@ -61,6 +68,8 @@ class GameProgress {
     round: round ?? this.round,
     phase: phase ?? this.phase,
     botIndex: botIndex ?? this.botIndex,
+    medicusPrestige: medicusPrestige ?? this.medicusPrestige,
+    medicusWonThisRound: medicusWonThisRound ?? this.medicusWonThisRound,
     bots: bots ?? this.bots,
     rods: rods ?? this.rods,
     logs: logs ?? this.logs,
@@ -78,6 +87,7 @@ class GameProgress {
     round: 1,
     phase: GamePhase.medicus,
     botIndex: 0,
+    medicusPrestige: 2,
     bots: [
       for (final bot in game.bots)
         BotProgress.fromSetup(bot).copyWith(prestige: 1),

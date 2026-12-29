@@ -16,8 +16,6 @@ enum GameIntentType {
   completeBotAndStartNext,
   confirmMarketStall,
   declineMarketStall,
-  rejectAction,
-  skipBookFill,
   planExtra,
   medicusWon,
   finishDisputes,
@@ -27,14 +25,12 @@ class GameIntent {
   final GameIntentType type;
   final BotTurnInput? input;
   final int? botIndex;
-  final City? city;
   final bool? otherFigurePresent;
 
   const GameIntent(
     this.type, {
     this.input,
     this.botIndex,
-    this.city,
     this.otherFigurePresent,
   });
 }
@@ -64,8 +60,6 @@ class GameViewModel extends ChangeNotifier {
       progress.pendingTurn != null && GameFlow.needsNewLetter(progress);
   bool get needsNewBook =>
       progress.pendingTurn != null && GameFlow.needsNewBook(progress);
-  bool get needsMarketAnswer =>
-      progress.pendingTurn != null && GameFlow.needsMarketAnswer(progress);
   bool get completesBook =>
       progress.pendingTurn != null && GameFlow.completesBook(progress);
   List<int> get completedBookIndices => progress.pendingTurn == null
@@ -135,18 +129,12 @@ class GameViewModel extends ChangeNotifier {
           state,
         ),
         GameIntentType.declineMarketStall => GameFlow.declineMarketStall(state),
-        GameIntentType.rejectAction => GameFlow.rejectAction(
-          game,
-          state,
-          _random,
-        ),
-        GameIntentType.skipBookFill => GameFlow.skipBookFill(state),
         GameIntentType.planExtra => GameFlow.prepareExtra(
           game,
           state,
           intent.botIndex!,
         ),
-        GameIntentType.medicusWon => GameFlow.medicusWon(state, intent.city!),
+        GameIntentType.medicusWon => GameFlow.medicusWon(game, state),
         GameIntentType.finishDisputes => GameFlow.finishDisputes(game, state),
       };
       final updated = game.withProgress(next);

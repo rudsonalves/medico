@@ -19,7 +19,7 @@ class BookFillCue extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     label:
-        'Pegue ${book.remedies[slot].label} e coloque no espaço ${slot + 1} do livro ${bookIndex + 1}',
+        'Pegue ${book.remedies[slot].label} e coloque no espaço destacado do livro',
     child: Row(
       children: [
         Image.asset(book.remedies[slot].asset, width: 38, height: 38),

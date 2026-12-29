@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '/domain/setup/setup_state.dart';
 import '../viewmodel/setup_viewmodel.dart';
 import 'setup_bot_section.dart';
 import 'setup_medicus_section.dart';
@@ -56,13 +57,20 @@ class SetupBotPreparation extends StatelessWidget {
           children: [
             TextButton(onPressed: onBack, child: const Text('Voltar')),
             const Spacer(),
-            FilledButton(
+            FilledButton.icon(
               onPressed: !showingMedicus && !game.bots[index].resourcesReady
                   ? null
                   : onContinue,
-              child: Text(
+              icon: showingMedicus || index + 1 < game.bots.length
+                  ? Image.asset(
+                      game.bots[showingMedicus ? 0 : index + 1].color.asset,
+                      width: 28,
+                      height: 28,
+                    )
+                  : const Icon(Icons.arrow_forward),
+              label: Text(
                 showingMedicus
-                    ? 'Preparar bot 1'
+                    ? 'Preparar barbeiro'
                     : index + 1 == game.bots.length
                     ? 'Orientações finais'
                     : 'Próximo bot',

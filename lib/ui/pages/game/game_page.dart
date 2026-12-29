@@ -9,6 +9,7 @@ import 'viewmodel/game_viewmodel.dart';
 import 'widgets/bot_section.dart';
 import 'widgets/bot_start_buttons.dart';
 import 'widgets/dispute_section.dart';
+import 'widgets/restart_confirmation_dialog.dart';
 
 class GamePage extends StatefulWidget {
   final GameViewModel Function() createViewmodel;
@@ -32,9 +33,6 @@ class _GamePageState extends State<GamePage> {
   Remedy? _secondRemedy;
   int? _instrument;
   int? _secondInstrument;
-  final Map<int, int> _bookPrestige = {};
-  City? _medicusWinCity;
-  bool _confirmingRestart = false;
 
   @override
   void initState() {
@@ -77,9 +75,12 @@ class _GamePageState extends State<GamePage> {
     if (previousPhase == GamePhase.bot &&
         progress.phase == GamePhase.bot &&
         previousBotIndex == progress.botIndex &&
-        previousTurn?.marketAnswered == false &&
-        progress.pendingTurn?.marketAnswered == true &&
-        previousTurn?.mainAction == progress.pendingTurn?.mainAction) {
+        previousTurn != null &&
+        progress.pendingTurn != null &&
+        (previousTurn.marketAnswered != progress.pendingTurn!.marketAnswered ||
+            previousTurn.marketRecorded !=
+                progress.pendingTurn!.marketRecorded) &&
+        previousTurn.mainAction == progress.pendingTurn!.mainAction) {
       return;
     }
     _newLetter = null;
@@ -87,7 +88,6 @@ class _GamePageState extends State<GamePage> {
     _secondRemedy = null;
     _instrument = null;
     _secondInstrument = null;
-    _bookPrestige.clear();
   }
 
   void _apply(GameIntent intent) => _viewmodel.actionCommand.execute(intent);
@@ -108,7 +108,6 @@ class _GamePageState extends State<GamePage> {
               : [_firstRemedy!, _secondRemedy!],
           instrument: _instrument,
           secondInstrument: _secondInstrument,
-          bookPrestige: Map.unmodifiable(_bookPrestige),
         ),
       ),
     );
@@ -168,20 +167,46 @@ class _GamePageState extends State<GamePage> {
             ? null
             : remainingBotIndices.first;
         return Scaffold(
+          appBar: AppBar(
+            title: Text('Rodada ${progress.round} de ${_game.roundCount}'),
+            actions: [
+              PopupMenuButton<String>(
+                key: const ValueKey('game-settings'),
+                icon: const Icon(Icons.settings),
+                tooltip: 'Configurações',
+                enabled: !_viewmodel.restartCommand.isRunning,
+                onSelected: (value) {
+                  if (value == 'restart') {
+                    showDialog<void>(
+                      context: context,
+                      builder: (dialogContext) => RestartConfirmationDialog(
+                        onConfirm: () {
+                          Navigator.of(dialogContext).pop();
+                          _restart();
+                        },
+                      ),
+                    );
+                  }
+                },
+                itemBuilder: (context) => const [
+                  PopupMenuItem(
+                    value: 'restart',
+                    child: Text('Reiniciar preparação'),
+                  ),
+                ],
+              ),
+            ],
+          ),
           body: SafeArea(
-            child: Center(
+            child: Align(
+              alignment: Alignment.topCenter,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 620),
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.all(20),
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Rodada ${progress.round} de ${_game.roundCount}',
-                        style: Theme.of(context).textTheme.headlineSmall,
-                      ),
-                      const SizedBox(height: 8),
                       if (phase == GamePhase.medicus) ...[
                         if (progress.completedBots.isEmpty)
                           Row(
@@ -227,14 +252,12 @@ class _GamePageState extends State<GamePage> {
                           saving: _saving,
                           needsNewLetter: _viewmodel.needsNewLetter,
                           needsNewBook: _viewmodel.needsNewBook,
-                          needsMarketAnswer: _viewmodel.needsMarketAnswer,
                           completedBookIndices: _viewmodel.completedBookIndices,
                           newLetter: _newLetter,
                           firstRemedy: _firstRemedy,
                           secondRemedy: _secondRemedy,
                           instrument: _instrument,
                           secondInstrument: _secondInstrument,
-                          bookPrestige: _bookPrestige,
                           onPlan: () =>
                               _apply(const GameIntent(GameIntentType.planBot)),
                           onOtherFigurePresent: (present) => _apply(
@@ -248,12 +271,6 @@ class _GamePageState extends State<GamePage> {
                                 ? null
                                 : nextBotIndex,
                           ),
-                          onRejectAction: () => _apply(
-                            const GameIntent(GameIntentType.rejectAction),
-                          ),
-                          onSkipBookFill: () => _apply(
-                            const GameIntent(GameIntentType.skipBookFill),
-                          ),
                           onNewLetter: (value) =>
                               _change(() => _newLetter = value),
                           onFirstRemedy: (value) =>
@@ -264,13 +281,6 @@ class _GamePageState extends State<GamePage> {
                               _change(() => _instrument = value),
                           onSecondInstrument: (value) =>
                               _change(() => _secondInstrument = value),
-                          onBookPrestige: (index, value) => _change(() {
-                            if (value == null) {
-                              _bookPrestige.remove(index);
-                            } else {
-                              _bookPrestige[index] = value;
-                            }
-                          }),
                           onMarketComplete: () => _apply(
                             const GameIntent(GameIntentType.confirmMarketStall),
                           ),
@@ -286,22 +296,19 @@ class _GamePageState extends State<GamePage> {
                             for (final bot in _game.bots) bot.color.asset,
                           ],
                           saving: _saving,
-                          medicusWinCity: _medicusWinCity,
+                          medicusCity: GameFlow.medicusCity(
+                            _game,
+                            progress.round,
+                          ),
                           onBotWon: (index) => _apply(
                             GameIntent(
                               GameIntentType.planExtra,
                               botIndex: index,
                             ),
                           ),
-                          onMedicusCityChanged: (value) =>
-                              _change(() => _medicusWinCity = value),
-                          onMedicusWon: () {
-                            final city = _medicusWinCity!;
-                            _medicusWinCity = null;
-                            _apply(
-                              GameIntent(GameIntentType.medicusWon, city: city),
-                            );
-                          },
+                          onMedicusWon: () => _apply(
+                            const GameIntent(GameIntentType.medicusWon),
+                          ),
                           onFinish: () => _apply(
                             const GameIntent(GameIntentType.finishDisputes),
                           ),
@@ -310,7 +317,8 @@ class _GamePageState extends State<GamePage> {
                         const Text(
                           'Partida encerrada. A pontuação final é feita no tabuleiro.',
                         ),
-                      const Divider(),
+                      if (_saving || _viewmodel.actionCommand.error != null)
+                        const Divider(),
                       if (_saving) const LinearProgressIndicator(),
                       if (_viewmodel.actionCommand.error != null)
                         Text(
@@ -319,28 +327,8 @@ class _GamePageState extends State<GamePage> {
                             color: Theme.of(context).colorScheme.error,
                           ),
                         ),
-                      const Divider(),
-                      if (_confirmingRestart) ...[
-                        const Text(
-                          'Reiniciar preparação? A partida atual será removida.',
-                        ),
-                        TextButton(
-                          onPressed: () =>
-                              setState(() => _confirmingRestart = false),
-                          child: const Text('Cancelar'),
-                        ),
-                        FilledButton(
-                          onPressed: _viewmodel.restartCommand.isRunning
-                              ? null
-                              : _restart,
-                          child: const Text('Confirmar reinício'),
-                        ),
-                      ] else
-                        OutlinedButton(
-                          onPressed: () =>
-                              setState(() => _confirmingRestart = true),
-                          child: const Text('Reiniciar preparação'),
-                        ),
+                      if (_viewmodel.restartCommand.error != null)
+                        const Divider(),
                       if (_viewmodel.restartCommand.error != null)
                         Text(_viewmodel.restartCommand.error!.message),
                     ],

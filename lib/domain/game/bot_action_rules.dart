@@ -13,33 +13,25 @@ class BotActionRules {
     required BotActionContext context,
     required Random random,
     BotMainAction? excluded,
-    Set<BotMainAction> unavailable = const {},
   }) {
     final weights = <BotMainAction, int>{};
-    if (context.newInstrumentTypesAvailable > 0 &&
-        excluded != BotMainAction.buyInstruments &&
-        !unavailable.contains(BotMainAction.buyInstruments)) {
-      weights[BotMainAction.buyInstruments] =
-          context.otherFigurePresent && context.newInstrumentTypesAvailable >= 2
+    if (excluded != BotMainAction.buyInstruments) {
+      weights[BotMainAction.buyInstruments] = context.otherFigurePresent
           ? 60
           : 40;
     }
     if (context.canTrainApprentice &&
-        excluded != BotMainAction.trainApprentice &&
-        !unavailable.contains(BotMainAction.trainApprentice)) {
+        excluded != BotMainAction.trainApprentice) {
       weights[BotMainAction.trainApprentice] = context.nextApprenticeCost <= 2
           ? 50
           : context.nextApprenticeCost <= 4
           ? 30
           : 10;
     }
-    if (context.favorCardAvailable &&
-        excluded != BotMainAction.takeFavorCard &&
-        !unavailable.contains(BotMainAction.takeFavorCard)) {
+    if (context.favorCardAvailable && excluded != BotMainAction.takeFavorCard) {
       weights[BotMainAction.takeFavorCard] = 30;
     }
-    if (excluded != BotMainAction.takeMoney &&
-        !unavailable.contains(BotMainAction.takeMoney)) {
+    if (excluded != BotMainAction.takeMoney) {
       weights[BotMainAction.takeMoney] = 10;
     }
     if (weights.isEmpty) {

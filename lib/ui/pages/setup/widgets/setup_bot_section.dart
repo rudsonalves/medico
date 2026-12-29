@@ -27,10 +27,6 @@ class SetupBotSection extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(
-        '2º · Bot ${index + 1} · ${bot.name}',
-        style: const TextStyle(fontWeight: FontWeight.bold),
-      ),
       SetupResultTile(
         name: bot.name,
         barberAsset: bot.color.asset,
