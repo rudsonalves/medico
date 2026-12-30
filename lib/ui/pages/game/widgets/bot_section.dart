@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '/domain/game/bot_action_rules.dart';
 import '/domain/game/game_progress.dart';
 import '/domain/setup/setup_state.dart';
+import '/ui/components/buttons/barbers_button.dart';
+import '/ui/components/buttons/yes_no_buttons.dart';
 import '/ui/components/delivery_letter.dart';
 import '/ui/components/recipe_book.dart';
 import '/ui/pages/setup/widgets/setup_dialogs.dart';
@@ -142,40 +144,16 @@ class BotSection extends StatelessWidget {
           Row(
             children: [
               const Expanded(child: Text('O mercado foi completado?')),
-              Container(
-                decoration: BoxDecoration(
-                  color: Colors.grey.withValues(alpha: .2),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Row(
-                  children: [
-                    IconButton.filled(
-                      key: const ValueKey('market-yes'),
-                      onPressed: saving ? null : onMarketComplete,
-                      tooltip: 'Sim, mercado completado',
-                      style: IconButton.styleFrom(
-                        backgroundColor: Colors.green.withValues(
-                          alpha: plan.marketRecorded ? 1 : 0.2,
-                        ),
-                        foregroundColor: Colors.white,
-                      ),
-                      icon: const Icon(Icons.check),
-                    ),
-                    const SizedBox(width: 8),
-                    IconButton.filled(
-                      key: const ValueKey('market-no'),
-                      onPressed: saving ? null : onMarketIncomplete,
-                      tooltip: 'Não, mercado incompleto',
-                      style: IconButton.styleFrom(
-                        backgroundColor: Colors.red.withValues(
-                          alpha: plan.marketRecorded ? 0.2 : 1,
-                        ),
-                        foregroundColor: Colors.white,
-                      ),
-                      icon: const Icon(Icons.close),
-                    ),
-                  ],
-                ),
+              YesNoButtons(
+                value: plan.marketRecorded,
+                onChanged: saving
+                    ? null
+                    : (completed) =>
+                          completed ? onMarketComplete() : onMarketIncomplete(),
+                yesKey: const ValueKey('market-yes'),
+                noKey: const ValueKey('market-no'),
+                yesTooltip: 'Sim, mercado completado',
+                noTooltip: 'Não, mercado incompleto',
               ),
             ],
           ),
@@ -311,20 +289,24 @@ class BotSection extends StatelessWidget {
             ),
         ],
         const Divider(),
-        FilledButton.icon(
-          key: const ValueKey('advance-bot'),
-          onPressed: canAdvance ? onComplete : null,
-          icon: plan.extra
-              ? const Icon(Icons.emoji_events)
-              : nextBot == null
-              ? const Icon(Icons.arrow_forward)
-              : Image.asset(nextBot!.color.asset, width: 40, height: 40),
-          label: Text(
-            plan.extra
-                ? 'Continuar disputa'
-                : nextBot?.name ?? 'Ir para disputas',
+        if (!plan.extra && nextBot != null)
+          Center(
+            child: BarbersButton(
+              buttonKey: const ValueKey('advance-bot'),
+              onPressed: canAdvance ? onComplete : null,
+              botName: nextBot!.name,
+              botAssetName: nextBot!.color.asset,
+            ),
+          )
+        else
+          FilledButton.icon(
+            key: const ValueKey('advance-bot'),
+            onPressed: canAdvance ? onComplete : null,
+            icon: plan.extra
+                ? const Icon(Icons.emoji_events)
+                : const Icon(Icons.arrow_forward),
+            label: Text(plan.extra ? 'Continuar disputa' : 'Ir para disputas'),
           ),
-        ),
       ],
     );
   }

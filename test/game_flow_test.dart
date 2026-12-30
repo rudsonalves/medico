@@ -476,9 +476,10 @@ void main() {
         const BotTurnInput(),
       );
       expect(state.phase, GamePhase.disputes);
-      state = GameFlow.prepareExtra(twoBots, state, 0);
-      state = GameFlow.planBot(twoBots, state, SequenceRandom([0]), false);
+      state = GameFlow.prepareExtra(twoBots, state, 0, SequenceRandom([0]));
+      expect(state.phase, GamePhase.disputes);
       expect(state.pendingTurn!.extra, isTrue);
+      expect(state.pendingTurn!.otherFigurePresent, isTrue);
       expect(state.pendingTurn!.mainAction, isNot(BotMainAction.takeMoney));
       expect(state.disputedBots, [0]);
       final resumed = GameSnapshotCodec().decode(
@@ -486,6 +487,154 @@ void main() {
       );
       expect(resumed.progress!.pendingTurn!.extra, isTrue);
       expect(resumed.progress!.disputedBots, [0]);
+      final legacy = state.copyWith(
+        phase: GamePhase.bot,
+        disputeCheckpoints: const {},
+      );
+      final migrated = GameSnapshotCodec().decode(
+        GameSnapshotCodec().encode(twoBots.withProgress(legacy)),
+      );
+      expect(migrated.progress!.phase, GamePhase.disputes);
+      expect(migrated.progress!.disputeCheckpoints.containsKey(0), isTrue);
     },
   );
+
+  test(
+    'bot dispute action stays inline and can be reversed after completion',
+    () {
+      final start = GameProgress.start(game);
+      final bot = start.bots.single.copyWith(
+        mainAction: BotMainAction.takeMoney,
+      );
+      var state = start.copyWith(
+        phase: GamePhase.disputes,
+        bots: [bot],
+        completedBots: const [0],
+      );
+      state = GameFlow.prepareExtra(game, state, 0, SequenceRandom([0]));
+      expect(state.phase, GamePhase.disputes);
+      expect(state.pendingTurn!.mainAction, BotMainAction.buyInstruments);
+      expect(state.pendingTurn!.otherFigurePresent, isTrue);
+      expect(
+        state.pendingTurn!.actionWeights[BotMainAction.buyInstruments],
+        60,
+      );
+      final cancelled = GameFlow.undoBotWin(game, state, 0);
+      expect(cancelled.pendingTurn, isNull);
+      expect(cancelled.disputedBots, isEmpty);
+      expect(cancelled.bots.single.prestige, 1);
+      final restored = GameSnapshotCodec()
+          .decode(GameSnapshotCodec().encode(game.withProgress(state)))
+          .progress!;
+      expect(restored.disputeCheckpoints.containsKey(0), isTrue);
+      state = GameFlow.completeBot(
+        game,
+        restored,
+        const BotTurnInput(instrument: 1),
+      );
+      expect(state.phase, GamePhase.disputes);
+      expect(state.bots.single.prestige, 0);
+      expect(state.bots.single.instruments, [1]);
+      expect(state.disputeActions[0], BotMainAction.buyInstruments);
+      state = GameSnapshotCodec()
+          .decode(GameSnapshotCodec().encode(game.withProgress(state)))
+          .progress!;
+      state = GameFlow.undoBotWin(game, state, 0);
+      expect(state.pendingTurn, isNull);
+      expect(state.disputedBots, isEmpty);
+      expect(state.disputeActions, isEmpty);
+      expect(state.bots.single.prestige, 1);
+      expect(state.bots.single.instruments, isEmpty);
+      expect(state.bots.single.mainAction, BotMainAction.takeMoney);
+    },
+  );
+
+  test('Medicus victory and its knowledge marker can be reversed', () {
+    final start = GameProgress.start(game).copyWith(
+      phase: GamePhase.disputes,
+      completedBots: const [0],
+    );
+    final won = GameFlow.medicusWon(game, start);
+    expect(won.knowledgeCities, [const City(3)]);
+    final restored = GameSnapshotCodec()
+        .decode(GameSnapshotCodec().encode(game.withProgress(won)))
+        .progress!;
+    final undone = GameFlow.undoMedicusWin(game, restored);
+    expect(undone.medicusPrestige, start.medicusPrestige);
+    expect(undone.medicusWonThisRound, isFalse);
+    expect(undone.knowledgeCities, isEmpty);
+  });
+
+  test('undoing a bot victory returns a Rod claimed by the extra action', () {
+    final start = GameProgress.start(game);
+    final bot = start.bots.single.copyWith(
+      mainAction: BotMainAction.takeMoney,
+      instruments: const [1, 2, 3, 4, 5],
+    );
+    var state = start.copyWith(
+      phase: GamePhase.disputes,
+      bots: [bot],
+      completedBots: const [0],
+    );
+    state = GameFlow.prepareExtra(game, state, 0, SequenceRandom([0]));
+    state = GameFlow.completeBot(
+      game,
+      state,
+      const BotTurnInput(instrument: 6),
+    );
+    expect(state.rods[RodKind.instruments]!.gold, isFalse);
+    expect(state.bots.single.claimedRods, contains(RodKind.instruments));
+    state = GameFlow.undoBotWin(game, state, 0);
+    expect(state.rods[RodKind.instruments]!.gold, isTrue);
+    expect(state.bots.single.claimedRods, isNot(contains(RodKind.instruments)));
+    expect(state.bots.single.instruments, [1, 2, 3, 4, 5]);
+  });
+
+  test('Medicus and bot can win separate disputes in the same city', () {
+    final start = GameProgress.start(game);
+    var state = start.copyWith(
+      phase: GamePhase.disputes,
+      bots: [
+        start.bots.single.copyWith(
+          city: const City(3),
+          mainAction: BotMainAction.takeMoney,
+        ),
+      ],
+      completedBots: const [0],
+    );
+    state = GameFlow.medicusWon(game, state);
+    state = GameFlow.prepareExtra(game, state, 0, SequenceRandom([0]));
+    expect(state.medicusWonThisRound, isTrue);
+    expect(state.disputedBots, [0]);
+    expect(state.pendingTurn!.extra, isTrue);
+    state = GameFlow.completeBot(
+      game,
+      state,
+      const BotTurnInput(instrument: 1),
+    );
+    expect(state.medicusWonThisRound, isTrue);
+    expect(state.disputeActions[0], BotMainAction.buyInstruments);
+    state = GameFlow.undoMedicusWin(game, state);
+    expect(state.medicusWonThisRound, isFalse);
+    expect(state.disputedBots, [0]);
+  });
+
+  test('money action completes with the dispute selection', () {
+    final start = GameProgress.start(game);
+    var state = start.copyWith(
+      phase: GamePhase.disputes,
+      bots: [
+        start.bots.single.copyWith(mainAction: BotMainAction.buyInstruments),
+      ],
+      completedBots: const [0],
+    );
+    state = GameFlow.prepareExtra(game, state, 0, SequenceRandom([39]));
+    expect(state.phase, GamePhase.disputes);
+    expect(state.pendingTurn, isNull);
+    expect(state.disputeActions[0], BotMainAction.takeMoney);
+    expect(state.bots.single.prestige, 0);
+    state = GameFlow.undoBotWin(game, state, 0);
+    expect(state.disputedBots, isEmpty);
+    expect(state.bots.single.prestige, 1);
+  });
 }

@@ -1,5 +1,43 @@
 # Changelog
 
+## 2026/12/30 - app/gaming-04
+
+Resolve end-of-round disputes directly on the game screen. The Medicus and bots can record separate wins in the same city, and players can reverse those wins before closing the round. The update covers game rules, saved progress, interface controls, and regression tests.
+
+1. **`lib/domain/game/`**
+
+   * Select a bot’s extra action when its win is recorded, excluding its original main action and treating the dispute as confirmation that another figure is present. Apply actions immediately unless the player must record instrument types.
+   * Add `DisputeBotCheckpoint` to capture the bot’s prior state and Rod supply. Reversing a bot win cancels a pending action or restores the bot’s prior state and returns any Rod claimed by the extra action.
+   * Track whether the Medicus win added a knowledge marker so reversal restores prestige and removes only the marker added by that win. Reset dispute tracking at the start of the next round.
+
+2. **`lib/data/services/game/game_progress_codec.dart`**
+
+   * Persist bot checkpoints, completed extra actions, and whether the Medicus win added a knowledge marker. Reuse bot and Rod serialization helpers and validate that the new fields match the recorded winners.
+   * Migrate older saves with a pending extra-action plan into the disputes phase and create a checkpoint when one is missing.
+
+3. **`lib/ui/pages/game/`**
+
+   * List cities occupied by the Medicus or bots in clockwise order, starting at the Medicus city. Give each figure independent yes/no controls and show the knowledge-marker placement instruction beneath the Medicus win.
+   * Add `DisputeExtraAction` to show the action beneath the winning bot. Instrument purchases show the bot’s collection, prompt for the types obtained, and display a Rod instruction when the selection qualifies. Round completion is disabled while an extra action is pending.
+   * Connect victory reversal and instrument registration to the game view model. On load, resume older extra actions that were awaiting the presence answer and complete saved actions that require no instrument input.
+
+4. **`lib/ui/components/buttons/`**
+
+   * Add `BarbersButton`, which displays the bot’s image above its name. Use it for bot selection and progression to the next bot, and lay out the start buttons in an overflow-aware row.
+   * Add `YesNoButtons` for dispute outcomes, market completion, and the regular bot presence question. The presence question now opens with neither answer selected.
+
+5. **`docs/BOT_RULES.md`**
+
+   * Document clockwise city order, independent wins that can include disputes against human players, and how the app records outcomes without inferring the opponent. Describe inline extra actions, instrument registration, and reversal before the dispute phase closes.
+
+6. **`test/`**
+
+   * Extend game-flow tests to cover legacy save migration, checkpoint persistence, immediate money actions, same-city wins, and reversal of pending and completed actions, including restoration of prestige, instruments, Rods, and the Medicus knowledge marker.
+   * Add widget coverage for inline action placement, round-completion gating, independent winner controls, and unanswered yes/no controls. Update existing widget expectations for the presence prompt and next-bot button.
+
+### Conclusion
+
+The dispute phase now keeps board instructions and result entry in one place. Saved progress can carry an unfinished extra action across sessions and retain the state needed to correct a recorded win before the round closes.
 ## 2026/12/29 - app/gaming-03
 
 This update makes bot turns easier to follow by showing cumulative recipe book progress and presenting money collection as a brief status line. It also replaces the horizontally scrolling instrument collection with a seven-column grid.

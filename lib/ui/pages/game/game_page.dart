@@ -306,9 +306,25 @@ class _GamePageState extends State<GamePage> {
                               botIndex: index,
                             ),
                           ),
+                          onUndoBotWin: (index) => _apply(
+                            GameIntent(
+                              GameIntentType.undoBotWin,
+                              botIndex: index,
+                            ),
+                          ),
                           onMedicusWon: () => _apply(
                             const GameIntent(GameIntentType.medicusWon),
                           ),
+                          onUndoMedicusWin: () => _apply(
+                            const GameIntent(GameIntentType.undoMedicusWin),
+                          ),
+                          instrument: _instrument,
+                          secondInstrument: _secondInstrument,
+                          onInstrument: (value) =>
+                              _change(() => _instrument = value),
+                          onSecondInstrument: (value) =>
+                              _change(() => _secondInstrument = value),
+                          onCompleteExtra: () => _completeBot(null),
                           onFinish: () => _apply(
                             const GameIntent(GameIntentType.finishDisputes),
                           ),

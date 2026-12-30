@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 
 import '/core/foundation/command.dart';
+import '/domain/game/bot_main_action.dart';
 import '/domain/repositories/game/active_game_repository.dart';
 import '/domain/game/game_flow.dart';
 import '/domain/game/game_progress.dart';
@@ -18,6 +19,8 @@ enum GameIntentType {
   declineMarketStall,
   planExtra,
   medicusWon,
+  undoBotWin,
+  undoMedicusWin,
   finishDisputes,
 }
 
@@ -78,7 +81,7 @@ class GameViewModel extends ChangeNotifier {
     if (_game case final game?) return Success(game);
     final result = await repository.load();
     if (result.isFailure) return Failure(result.error!);
-    final game = result.value!.game;
+    var game = result.value!.game;
     if (game?.progress == null) {
       return const Failure(
         AppError(
@@ -87,9 +90,26 @@ class GameViewModel extends ChangeNotifier {
         ),
       );
     }
+    if (game!.progress!.pendingExtra) {
+      final resumed = game.withProgress(
+        GameFlow.planBot(game, game.progress!, _random, true),
+      );
+      final saved = await repository.save(resumed);
+      if (saved.isFailure) return Failure(saved.error!);
+      game = resumed;
+    } else if (game.progress!.pendingTurn?.extra == true &&
+        game.progress!.pendingTurn!.mainAction !=
+            BotMainAction.buyInstruments) {
+      final resumed = game.withProgress(
+        GameFlow.completeBot(game, game.progress!, const BotTurnInput()),
+      );
+      final saved = await repository.save(resumed);
+      if (saved.isFailure) return Failure(saved.error!);
+      game = resumed;
+    }
     _game = game;
     notifyListeners();
-    return Success(game!);
+    return Success(game);
   }
 
   AsyncResult<Unit> _restart() => repository.clear();
@@ -133,8 +153,15 @@ class GameViewModel extends ChangeNotifier {
           game,
           state,
           intent.botIndex!,
+          _random,
         ),
         GameIntentType.medicusWon => GameFlow.medicusWon(game, state),
+        GameIntentType.undoBotWin => GameFlow.undoBotWin(
+          game,
+          state,
+          intent.botIndex!,
+        ),
+        GameIntentType.undoMedicusWin => GameFlow.undoMedicusWin(game, state),
         GameIntentType.finishDisputes => GameFlow.finishDisputes(game, state),
       };
       final updated = game.withProgress(next);

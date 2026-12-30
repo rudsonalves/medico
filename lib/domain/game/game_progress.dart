@@ -1,6 +1,8 @@
 import '../setup/setup_state.dart';
 import 'bot_progress.dart';
 import 'bot_destination_decision.dart';
+import 'bot_main_action.dart';
+import 'dispute_bot_checkpoint.dart';
 import 'bot_turn_plan.dart';
 import 'game_phase.dart';
 import 'rod_kind.dart';
@@ -20,6 +22,7 @@ class GameProgress {
   final int botIndex;
   final int medicusPrestige;
   final bool medicusWonThisRound;
+  final bool medicusKnowledgeAdded;
   final List<BotProgress> bots;
   final Map<RodKind, RodSupply> rods;
   final List<String> logs;
@@ -27,6 +30,8 @@ class GameProgress {
   final BotDestinationDecision? pendingDestination;
   final bool pendingExtra;
   final List<int> disputedBots;
+  final Map<int, DisputeBotCheckpoint> disputeCheckpoints;
+  final Map<int, BotMainAction> disputeActions;
   final List<int> completedBots;
   final List<City> knowledgeCities;
 
@@ -36,6 +41,7 @@ class GameProgress {
     required this.botIndex,
     this.medicusPrestige = 2,
     this.medicusWonThisRound = false,
+    this.medicusKnowledgeAdded = false,
     required this.bots,
     required this.rods,
     required this.logs,
@@ -43,6 +49,8 @@ class GameProgress {
     this.pendingDestination,
     this.pendingExtra = false,
     this.disputedBots = const [],
+    this.disputeCheckpoints = const {},
+    this.disputeActions = const {},
     this.completedBots = const [],
     this.knowledgeCities = const [],
   });
@@ -53,6 +61,7 @@ class GameProgress {
     int? botIndex,
     int? medicusPrestige,
     bool? medicusWonThisRound,
+    bool? medicusKnowledgeAdded,
     List<BotProgress>? bots,
     Map<RodKind, RodSupply>? rods,
     List<String>? logs,
@@ -62,6 +71,8 @@ class GameProgress {
     bool clearPendingDestination = false,
     bool? pendingExtra,
     List<int>? disputedBots,
+    Map<int, DisputeBotCheckpoint>? disputeCheckpoints,
+    Map<int, BotMainAction>? disputeActions,
     List<int>? completedBots,
     List<City>? knowledgeCities,
   }) => GameProgress(
@@ -70,6 +81,7 @@ class GameProgress {
     botIndex: botIndex ?? this.botIndex,
     medicusPrestige: medicusPrestige ?? this.medicusPrestige,
     medicusWonThisRound: medicusWonThisRound ?? this.medicusWonThisRound,
+    medicusKnowledgeAdded: medicusKnowledgeAdded ?? this.medicusKnowledgeAdded,
     bots: bots ?? this.bots,
     rods: rods ?? this.rods,
     logs: logs ?? this.logs,
@@ -79,6 +91,8 @@ class GameProgress {
         : pendingDestination ?? this.pendingDestination,
     pendingExtra: pendingExtra ?? this.pendingExtra,
     disputedBots: disputedBots ?? this.disputedBots,
+    disputeCheckpoints: disputeCheckpoints ?? this.disputeCheckpoints,
+    disputeActions: disputeActions ?? this.disputeActions,
     completedBots: completedBots ?? this.completedBots,
     knowledgeCities: knowledgeCities ?? this.knowledgeCities,
   );

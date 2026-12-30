@@ -4,6 +4,7 @@ import '../setup/setup_state.dart';
 import 'bot_action_rules.dart';
 import 'bot_destination_rules.dart';
 import 'bot_turn_input.dart';
+import 'dispute_bot_checkpoint.dart';
 import 'game_progress.dart';
 
 export 'bot_turn_input.dart';
@@ -130,33 +131,17 @@ class GameFlow {
     final index = state.botIndex;
     final bot = state.bots[index];
     if (state.pendingExtra) {
-      BotActionDecision action;
-      try {
-        action = BotActionRules.choose(
-          context: actionContext(
-            bot,
-            destination.destination,
-            otherFigurePresent: otherFigurePresent,
-          ),
-          random: random,
-          excluded: bot.mainAction,
-        );
-      } on StateError {
-        final bots = [...state.bots]
-          ..[index] = bot.copyWith(prestige: max(0, bot.prestige - 1));
-        return state.copyWith(
-          phase: GamePhase.disputes,
-          bots: List.unmodifiable(bots),
-          clearPendingDestination: true,
-          pendingExtra: false,
-          logs: [
-            ...state.logs,
-            'Rodada ${state.round} · ${game.bots[index].name}: '
-                'sem outra ação elegível na disputa; perde 1 prestígio. Estado salvo.',
-          ],
-        );
-      }
-      return state.copyWith(
+      final action = BotActionRules.choose(
+        context: actionContext(
+          bot,
+          destination.destination,
+          otherFigurePresent: true,
+        ),
+        random: random,
+        excluded: bot.mainAction,
+      );
+      final prepared = state.copyWith(
+        phase: GamePhase.disputes,
         pendingTurn: BotTurnPlan(
           destination: destination.destination,
           followedLetter: false,
@@ -168,17 +153,29 @@ class GameFlow {
           actionWeights: action.weights,
           actionRoll: action.roll,
           extra: true,
-          otherFigurePresent: otherFigurePresent,
+          otherFigurePresent: true,
         ),
         clearPendingDestination: true,
         pendingExtra: false,
+        disputeCheckpoints: {
+          ...state.disputeCheckpoints,
+          index: DisputeBotCheckpoint(
+            bot: bot,
+            rods: Map.unmodifiable(state.rods),
+          ),
+        },
         logs: [
           ...state.logs,
           'Rodada ${state.round} · ${game.bots[index].name}: '
-              'outra figura ${otherFigurePresent ? 'sim' : 'não'}, '
-              'ação adicional ${_actionName(action.action)}, sorteio ${action.roll}. Decisão salva.',
+              'venceu disputa na cidade ${bot.city.number}; '
+              'ação adicional ${_actionName(action.action)} '
+              '(diferente de ${bot.mainAction == null ? 'nenhuma' : _actionName(bot.mainAction!)}), '
+              'sorteio ${action.roll}. Decisão salva.',
         ],
       );
+      return action.action == BotMainAction.buyInstruments
+          ? prepared
+          : completeBot(game, prepared, const BotTurnInput());
     }
     final strategy = game.bots[index].strategy!;
     final bookSlots = <(int, int)>[];
@@ -243,6 +240,7 @@ class GameFlow {
     InitialGameState game,
     GameProgress state,
     int botIndex,
+    Random random,
   ) {
     if (state.phase != GamePhase.disputes ||
         state.pendingTurn != null ||
@@ -253,24 +251,45 @@ class GameFlow {
       throw StateError('Disputa inválida.');
     }
     final bot = state.bots[botIndex];
-    return state.copyWith(
-      phase: GamePhase.bot,
+    final action = BotActionRules.choose(
+      context: actionContext(bot, bot.city, otherFigurePresent: true),
+      random: random,
+      excluded: bot.mainAction,
+    );
+    final prepared = state.copyWith(
       botIndex: botIndex,
-      pendingDestination: BotDestinationDecision(
+      pendingTurn: BotTurnPlan(
         destination: bot.city,
         followedLetter: false,
         deviated: false,
         followNumerator: 0,
         followDenominator: 1,
+        bookSlots: const [],
+        mainAction: action.action,
+        actionWeights: action.weights,
+        actionRoll: action.roll,
+        extra: true,
+        otherFigurePresent: true,
       ),
-      pendingExtra: true,
       disputedBots: [...state.disputedBots, botIndex],
+      disputeCheckpoints: {
+        ...state.disputeCheckpoints,
+        botIndex: DisputeBotCheckpoint(
+          bot: bot,
+          rods: Map.unmodifiable(state.rods),
+        ),
+      },
       logs: [
         ...state.logs,
-        'Rodada ${state.round} · ${game.bots[botIndex].name}: venceu disputa; '
-            'aguarda presença de outra figura antes da ação adicional. Estado salvo.',
+        'Rodada ${state.round} · ${game.bots[botIndex].name}: '
+            'venceu disputa na cidade ${bot.city.number}; '
+            'ação adicional ${_actionName(action.action)}, '
+            'ação original ${bot.mainAction == null ? 'nenhuma' : _actionName(bot.mainAction!)}. Estado salvo.',
       ],
     );
+    return action.action == BotMainAction.buyInstruments
+        ? prepared
+        : completeBot(game, prepared, const BotTurnInput());
   }
 
   static bool needsNewLetter(GameProgress state) {
@@ -441,7 +460,9 @@ class GameFlow {
     BotTurnInput input,
   ) {
     final plan = state.pendingTurn;
-    if (state.phase != GamePhase.bot || plan == null) {
+    if (plan == null ||
+        (state.phase != GamePhase.bot &&
+            !(state.phase == GamePhase.disputes && plan.extra))) {
       throw StateError('Nenhuma ação pendente.');
     }
     final index = state.botIndex;
@@ -525,7 +546,7 @@ class GameFlow {
               state.knowledgeCities.contains(plan.destination)
           ? bot.knowledge + 1
           : null,
-      mainAction: plan.extra ? null : plan.mainAction,
+      mainAction: plan.extra ? bot.mainAction : plan.mainAction,
     );
     final rods = {...state.rods};
     final (claimedBot, newlyClaimed) = _claimRods(updated, rods);
@@ -549,6 +570,9 @@ class GameFlow {
           ? GamePhase.medicus
           : GamePhase.disputes,
       completedBots: completedBots,
+      disputeActions: plan.extra
+          ? Map.unmodifiable({...state.disputeActions, index: plan.mainAction})
+          : null,
       clearPendingTurn: true,
       logs: [
         ...state.logs,
@@ -570,18 +594,94 @@ class GameFlow {
 
   static GameProgress medicusWon(InitialGameState game, GameProgress state) {
     final city = medicusCity(game, state.round);
-    if (state.phase != GamePhase.disputes || state.medicusWonThisRound) {
+    if (state.phase != GamePhase.disputes ||
+        state.medicusWonThisRound ||
+        state.pendingTurn != null) {
       throw StateError('Vitória do Medicus já registrada ou etapa inválida.');
     }
     return state.copyWith(
       medicusPrestige: max(0, state.medicusPrestige - 1),
       medicusWonThisRound: true,
+      medicusKnowledgeAdded: !state.knowledgeCities.contains(city),
       knowledgeCities: state.knowledgeCities.contains(city)
           ? null
           : List.unmodifiable([...state.knowledgeCities, city]),
       logs: [
         ...state.logs,
         'Rodada ${state.round}: Medicus venceu na cidade ${city.number}; prestígio ${max(0, state.medicusPrestige - 1)}; marcador de conhecimento colocado. Estado salvo.',
+      ],
+    );
+  }
+
+  static GameProgress undoMedicusWin(
+    InitialGameState game,
+    GameProgress state,
+  ) {
+    if (state.phase != GamePhase.disputes ||
+        !state.medicusWonThisRound ||
+        state.pendingTurn != null) {
+      throw StateError('Vitória do Medicus indisponível para reversão.');
+    }
+    final city = medicusCity(game, state.round);
+    return state.copyWith(
+      medicusPrestige: state.medicusPrestige + 1,
+      medicusWonThisRound: false,
+      medicusKnowledgeAdded: false,
+      knowledgeCities: state.medicusKnowledgeAdded
+          ? List.unmodifiable(
+              state.knowledgeCities.where((item) => item != city),
+            )
+          : null,
+      logs: [
+        ...state.logs,
+        'Rodada ${state.round}: vitória do Medicus revertida na cidade ${city.number}. Estado salvo.',
+      ],
+    );
+  }
+
+  static GameProgress undoBotWin(
+    InitialGameState game,
+    GameProgress state,
+    int botIndex,
+  ) {
+    if (state.phase != GamePhase.disputes ||
+        !state.disputedBots.contains(botIndex) ||
+        (state.pendingTurn != null && state.botIndex != botIndex)) {
+      throw StateError('Vitória do bot indisponível para reversão.');
+    }
+    final checkpoint = state.disputeCheckpoints[botIndex];
+    if (checkpoint == null) {
+      throw StateError('Estado anterior à disputa indisponível.');
+    }
+    final bot = state.bots[botIndex];
+    final rods = {...state.rods};
+    for (final kind in RodKind.values) {
+      if (!checkpoint.bot.claimedRods.contains(kind) &&
+          bot.claimedRods.contains(kind)) {
+        final before = checkpoint.rods[kind]!;
+        final current = rods[kind]!;
+        rods[kind] = RodSupply(
+          gold: before.gold || current.gold,
+          silver: before.gold ? current.silver : true,
+        );
+      }
+    }
+    final bots = [...state.bots]..[botIndex] = checkpoint.bot;
+    final checkpoints = {...state.disputeCheckpoints}..remove(botIndex);
+    final actions = {...state.disputeActions}..remove(botIndex);
+    return state.copyWith(
+      bots: List.unmodifiable(bots),
+      rods: Map.unmodifiable(rods),
+      disputeCheckpoints: Map.unmodifiable(checkpoints),
+      disputeActions: Map.unmodifiable(actions),
+      disputedBots: List.unmodifiable(
+        state.disputedBots.where((index) => index != botIndex),
+      ),
+      clearPendingTurn:
+          state.pendingTurn?.extra == true && state.botIndex == botIndex,
+      logs: [
+        ...state.logs,
+        'Rodada ${state.round} · ${game.bots[botIndex].name}: vitória na disputa revertida. Estado salvo.',
       ],
     );
   }
@@ -622,9 +722,12 @@ class GameFlow {
       botIndex: 0,
       medicusPrestige: state.medicusPrestige + 2,
       medicusWonThisRound: false,
+      medicusKnowledgeAdded: false,
       bots: List.unmodifiable(bots),
       rods: Map.unmodifiable(rods),
       disputedBots: const [],
+      disputeCheckpoints: const {},
+      disputeActions: const {},
       completedBots: const [],
       logs: [
         ...state.logs,

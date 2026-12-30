@@ -14,6 +14,7 @@ import 'package:medico/ui/pages/game/widgets/bot_status_metric.dart';
 import 'package:medico/ui/pages/game/widgets/book_fill_cue.dart';
 import 'package:medico/ui/pages/game/widgets/restart_confirmation_dialog.dart';
 import 'package:medico/ui/components/recipe_book.dart';
+import 'package:medico/ui/components/buttons/barbers_button.dart';
 
 class MemoryRepository implements ActiveGameRepository {
   InitialGameState? saved;
@@ -171,7 +172,10 @@ void main() {
     final yesButton = tester.widget<IconButton>(
       find.byKey(const ValueKey('other-figure-yes')),
     );
-    expect(noButton.style!.backgroundColor!.resolve({})!.a, 1);
+    expect(
+      noButton.style!.backgroundColor!.resolve({})!.a,
+      closeTo(0.2, 0.01),
+    );
     expect(
       yesButton.style!.backgroundColor!.resolve({})!.a,
       closeTo(0.2, 0.01),
@@ -366,6 +370,13 @@ void main() {
     );
     expect(find.text('Confirmar ações do bot'), findsNothing);
     expect(find.text('Mercado'), findsOneWidget);
+    expect(
+      find.ancestor(
+        of: find.byKey(const ValueKey('advance-bot')),
+        matching: find.byType(BarbersButton),
+      ),
+      findsOneWidget,
+    );
     expect(
       find.text(
         'Colete um remédio da reserva do jogo e o coloque no espaço disponível mais a esquerda do mercado.',
