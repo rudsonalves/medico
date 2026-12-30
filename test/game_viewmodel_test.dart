@@ -14,6 +14,7 @@ import 'package:medico/ui/pages/game/widgets/bot_status_metric.dart';
 import 'package:medico/ui/pages/game/widgets/book_fill_cue.dart';
 import 'package:medico/ui/pages/game/widgets/restart_confirmation_dialog.dart';
 import 'package:medico/ui/components/recipe_book.dart';
+import 'package:medico/ui/components/prestige_change.dart';
 import 'package:medico/ui/components/buttons/barbers_button.dart';
 
 class MemoryRepository implements ActiveGameRepository {
@@ -54,6 +55,80 @@ void main() {
       ),
     ],
   );
+
+  testWidgets('training an apprentice shows prestige gain and total', (
+    tester,
+  ) async {
+    final start = GameProgress.start(prepared);
+    final progress = start.copyWith(
+      phase: GamePhase.bot,
+      bots: [
+        start.bots.single.copyWith(
+          prestige: 3,
+          books: const [
+            RecipeProgress(remedies: [Remedy.herbs, Remedy.leeches]),
+            RecipeProgress(remedies: [Remedy.herbs, Remedy.leeches]),
+          ],
+        ),
+      ],
+      pendingTurn: const BotTurnPlan(
+        destination: City(4),
+        followedLetter: false,
+        deviated: false,
+        followNumerator: 0,
+        followDenominator: 1,
+        bookSlots: [],
+        mainAction: BotMainAction.trainApprentice,
+        actionWeights: {},
+        actionRoll: 0,
+      ),
+    );
+    final model = GameViewModel(
+      prepared.withProgress(progress),
+      repository: MemoryRepository(),
+    );
+    await tester.pumpWidget(MaterialApp(home: GamePage(viewmodel: model)));
+    final change = tester.widget<PrestigeChange>(
+      find.byType(PrestigeChange),
+    );
+    expect(change.change, 1);
+    expect(change.total, 4);
+  });
+
+  testWidgets('neutral-only game advances and reverses a neutral duel', (
+    tester,
+  ) async {
+    final neutralGame = SetupRules.draw(
+      humanCount: 2,
+      botColors: const [],
+      neutralBarber: true,
+      neutralColor: BarberColor.green,
+      random: Random(10),
+    );
+    final model = GameViewModel(
+      neutralGame.withProgress(GameProgress.start(neutralGame)),
+      repository: MemoryRepository(),
+    );
+    await tester.pumpWidget(MaterialApp(home: GamePage(viewmodel: model)));
+    expect(find.byKey(const ValueKey('start-bot-0')), findsNothing);
+    await tester.tap(find.text('Ir para disputas'));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('dispute-neutral-yes')));
+    await tester.pump();
+    expect(model.progress.neutralBarberPrestige, 1);
+    await tester.tap(find.byKey(const ValueKey('dispute-neutral-no')));
+    await tester.pump();
+    expect(model.progress.neutralBarberPrestige, 2);
+    await tester.tap(find.text('Concluir disputas e rodada'));
+    await tester.pump();
+    expect(model.progress.round, 2);
+    expect(model.progress.neutralBarberPrestige, 4);
+    expect(find.text('Mova para'), findsOneWidget);
+    expect(
+      find.text('Pague 1 moeda a cada aprendiz alheio nesta cidade.'),
+      findsOneWidget,
+    );
+  });
 
   test(
     'failed save leaves current step intact; retry persists one transition',
@@ -273,18 +348,18 @@ void main() {
         ),
       ),
     );
-    expect(
-      find.text(
-        'Coloque o meeple do Medicus na cidade sorteada e seu marcador em 2 pontos de prestígio.',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('x2'), findsOneWidget);
+    expect(find.text('2'), findsOneWidget);
+    expect(find.byIcon(Icons.arrow_forward), findsNWidgets(3));
   });
 
   testWidgets('Medicus movement instruction appears from round two', (
     tester,
   ) async {
-    final progress = GameProgress.start(prepared).copyWith(round: 2);
+    final progress = GameProgress.start(prepared).copyWith(
+      round: 2,
+      medicusPrestige: 4,
+    );
     await tester.pumpWidget(
       MaterialApp(
         home: GamePage(
@@ -296,11 +371,11 @@ void main() {
       ),
     );
     expect(
-      find.text(
-        'Acrescente 2 de prestígio ao marcador do Medicus. Mova-o para a próxima cidade adjacente no sentido horário.',
-      ),
+      find.text('Mova o Medicus para a próxima cidade no sentido horário.'),
       findsOneWidget,
     );
+    expect(find.text('+2'), findsOneWidget);
+    expect(find.text('4'), findsOneWidget);
   });
 
   testWidgets('two bot portraits can start either bot', (tester) async {

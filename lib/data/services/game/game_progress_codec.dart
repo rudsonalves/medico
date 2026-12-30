@@ -10,6 +10,9 @@ class GameProgressCodec {
     'phase': value.phase.name,
     'botIndex': value.botIndex,
     'medicusPrestige': value.medicusPrestige,
+    'neutralBarberPrestige': value.neutralBarberPrestige,
+    'neutralBarberWonThisRound': value.neutralBarberWonThisRound,
+    'neutralKnowledgeAdded': value.neutralKnowledgeAdded,
     'medicusWonThisRound': value.medicusWonThisRound,
     'bots': [for (final bot in value.bots) _encodeBot(bot)],
     'rods': {
@@ -166,7 +169,12 @@ class GameProgressCodec {
       ),
   };
 
-  static GameProgress decode(Object? value, int botCount, int roundCount) {
+  static GameProgress decode(
+    Object? value,
+    int botCount,
+    int roundCount, {
+    bool hasNeutralBarber = false,
+  }) {
     try {
       final data = value as Map<String, dynamic>;
       T named<T extends Enum>(List<T> values, Object? name) =>
@@ -285,6 +293,10 @@ class GameProgressCodec {
                       ),
                     )
                     .length,
+        neutralBarberPrestige: data['neutralBarberPrestige'] as int? ?? 0,
+        neutralBarberWonThisRound:
+            data['neutralBarberWonThisRound'] as bool? ?? false,
+        neutralKnowledgeAdded: data['neutralKnowledgeAdded'] as bool? ?? false,
         medicusWonThisRound:
             data['medicusWonThisRound'] as bool? ??
             (data['logs'] as List).any(
@@ -338,8 +350,19 @@ class GameProgressCodec {
           result.round < 1 ||
           result.round > roundCount ||
           result.medicusPrestige < 0 ||
+          result.neutralBarberPrestige < 0 ||
+          (!hasNeutralBarber &&
+              (result.neutralBarberPrestige != 0 ||
+                  result.neutralBarberWonThisRound)) ||
+          (result.neutralKnowledgeAdded && !result.neutralBarberWonThisRound) ||
           result.botIndex < 0 ||
-          result.botIndex >= botCount ||
+          (botCount == 0
+              ? result.botIndex != 0
+              : result.botIndex >= botCount) ||
+          (botCount == 0 &&
+              (plan != null ||
+                  pendingDestination != null ||
+                  result.phase == GamePhase.bot)) ||
           (plan != null &&
               bots[result.botIndex].saleRemedies +
                       (plan.reservePickup ? 1 : 0) >

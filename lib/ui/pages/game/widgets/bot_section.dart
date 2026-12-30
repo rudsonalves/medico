@@ -1,11 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
 import '/domain/game/bot_action_rules.dart';
+import '/domain/game/game_flow.dart';
 import '/domain/game/game_progress.dart';
 import '/domain/setup/setup_state.dart';
 import '/ui/components/buttons/barbers_button.dart';
 import '/ui/components/buttons/yes_no_buttons.dart';
 import '/ui/components/delivery_letter.dart';
+import '/ui/components/prestige_change.dart';
 import '/ui/components/recipe_book.dart';
 import '/ui/pages/setup/widgets/setup_dialogs.dart';
 import 'book_fill_cue.dart';
@@ -108,6 +110,11 @@ class BotSection extends StatelessWidget {
       );
     }
     final sell = !plan.extra && !needsNewLetter && !needsNewBook;
+    final prestigePreview = GameFlow.pendingPrestigePreview(
+      progress,
+      instrument: instrument,
+      secondInstrument: secondInstrument,
+    );
     final marketAction = plan.reservePickup || plan.marketSale || sell;
     final canAdvance =
         !saving &&
@@ -199,12 +206,22 @@ class BotSection extends StatelessWidget {
                 if (prior.$1 == plan.bookSlots[cueIndex].$1) prior.$2,
             ],
           ),
+        for (final bookIndex in completedBookIndices) ...[
+          RecipeBook(remedies: bot.books[bookIndex].remedies),
+          const Text('Livro concluído'),
+          PrestigeChange(
+            change: bot.books[bookIndex].prestige,
+            total: prestigePreview.bookTotals[bookIndex]!,
+          ),
+        ],
         if (plan.bookSlots.isNotEmpty) const Divider(),
         if (needsNewLetter) ...[
           const BotActionInstruction(
             title: 'Entrega de carta',
             description: 'Pegue a próxima carta e informe seu destino abaixo.',
           ),
+          if (prestigePreview.letterTotal case final total?)
+            PrestigeChange(change: 1, total: total),
           DeliveryLetter(
             originCity: plan.destination,
             destinationCity: newLetter,
@@ -227,10 +244,6 @@ class BotSection extends StatelessWidget {
           ),
           const Divider(),
         ],
-        for (final bookIndex in completedBookIndices) ...[
-          RecipeBook(remedies: bot.books[bookIndex].remedies),
-          Text('Livro concluído: +${bot.books[bookIndex].prestige} prestígio.'),
-        ],
         if (plan.mainAction == BotMainAction.takeMoney)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 6),
@@ -245,6 +258,20 @@ class BotSection extends StatelessWidget {
               barberAsset: barberAsset,
             ),
           ),
+        if (prestigePreview.trainingTotal case final total?)
+          PrestigeChange(change: prestigePreview.trainingGain, total: total),
+        for (final kind in GameFlow.pendingTrainingRods(progress))
+          BotActionInstruction(
+            title: 'Rod de ${kind.label}',
+            description: 'Recolha a Rod de ${kind.label}.',
+            icon: Image.asset(
+              progress.rods[kind]!.gold
+                  ? 'assets/rods_of_asclepius/goldRod.png'
+                  : 'assets/rods_of_asclepius/silverRod.png',
+              width: 36,
+              height: 52,
+            ),
+          ),
         if (plan.mainAction == BotMainAction.buyInstruments) ...[
           InstrumentCollection(
             instruments: [
@@ -253,6 +280,11 @@ class BotSection extends StatelessWidget {
               ?secondInstrument,
             ],
           ),
+          if (prestigePreview.instrumentGain > 0)
+            PrestigeChange(
+              change: prestigePreview.instrumentGain,
+              total: prestigePreview.instrumentTotal!,
+            ),
           InstrumentChoice(
             label: 'Instrumento obtido',
             value: instrument,

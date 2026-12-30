@@ -1,6 +1,7 @@
 import '../game/game_progress.dart';
 import 'bot_setup.dart';
 import 'city.dart';
+import 'neutral_barber_setup.dart';
 
 class InitialGameState {
   const InitialGameState({
@@ -8,6 +9,7 @@ class InitialGameState {
     required this.bots,
     required this.medicusCity,
     required this.roundCount,
+    this.neutralBarber,
     this.progress,
   });
 
@@ -15,6 +17,7 @@ class InitialGameState {
   final List<BotSetup> bots;
   final City medicusCity;
   final int roundCount;
+  final NeutralBarberSetup? neutralBarber;
   final GameProgress? progress;
 
   InitialGameState withBots(List<BotSetup> newBots) => InitialGameState(
@@ -22,6 +25,7 @@ class InitialGameState {
     bots: List.unmodifiable(newBots),
     medicusCity: medicusCity,
     roundCount: roundCount,
+    neutralBarber: neutralBarber,
     progress: progress,
   );
 
@@ -30,6 +34,7 @@ class InitialGameState {
     bots: bots,
     medicusCity: medicusCity,
     roundCount: roundCount,
+    neutralBarber: neutralBarber,
     progress: newProgress,
   );
 }

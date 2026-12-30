@@ -49,7 +49,7 @@ void main() {
   test('opening, pending plan, turn and resume keep one decision', () {
     var progress = GameProgress.start(game);
     expect(progress.phase, GamePhase.medicus);
-    expect(progress.bots.single.prestige, 1);
+    expect(progress.bots.single.prestige, 0);
     progress = GameFlow.startBot(progress, 0);
     progress = prepareAndPlan(
       game,
@@ -80,6 +80,7 @@ void main() {
     expect(progress.phase, GamePhase.disputes);
     expect(progress.pendingTurn, isNull);
     expect(progress.bots.single.deliveredLetters, 1);
+    expect(progress.bots.single.prestige, 1);
     expect(progress.bots.single.books, hasLength(2));
     expect(
       () => GameFlow.completeBot(game, progress, const BotTurnInput()),
@@ -88,8 +89,93 @@ void main() {
     progress = GameFlow.finishDisputes(game, progress);
     expect(progress.round, 2);
     expect(progress.phase, GamePhase.medicus);
-    expect(progress.bots.single.prestige, 2);
+    expect(progress.bots.single.prestige, 1);
   });
+
+  test(
+    'apprentices award prestige and the fifth claims both eligible Rods',
+    () {
+      for (var placed = 1; placed <= 5; placed++) {
+        final start = GameProgress.start(game);
+        final bot = start.bots.single.copyWith(
+          letterDestination: const City(7),
+          apprenticeCities: [
+            for (var city = 1; city <= placed; city++) City(city),
+          ],
+          prestige: placed == 4 ? 13 : 1,
+          books: const [
+            RecipeProgress(remedies: [Remedy.herbs, Remedy.leeches]),
+            RecipeProgress(remedies: [Remedy.herbs, Remedy.leeches]),
+          ],
+        );
+        final state = start.copyWith(
+          phase: GamePhase.bot,
+          bots: [bot],
+          pendingTurn: BotTurnPlan(
+            destination: City(placed + 1),
+            followedLetter: false,
+            deviated: false,
+            followNumerator: 0,
+            followDenominator: 1,
+            bookSlots: const [],
+            mainAction: BotMainAction.trainApprentice,
+            actionWeights: const {},
+            actionRoll: 0,
+          ),
+        );
+        if (placed == 4) {
+          expect(
+            GameFlow.pendingTrainingRods(state),
+            [RodKind.apprentices, RodKind.prestige],
+          );
+        }
+        final preview = GameFlow.pendingPrestigePreview(state);
+        final completed = GameFlow.completeBot(
+          game,
+          state,
+          const BotTurnInput(newLetter: City(7)),
+        );
+        final updated = completed.bots.single;
+        expect(preview.trainingGain, placed == 1 ? 1 : 2);
+        expect(preview.finalTotal, updated.prestige);
+        expect(updated.apprenticeCities.length, placed + 1);
+        expect(updated.prestige, bot.prestige + (placed == 1 ? 1 : 2));
+        if (placed == 4) {
+          expect(updated.claimedRods, contains(RodKind.apprentices));
+          expect(updated.claimedRods, contains(RodKind.prestige));
+          expect(completed.rods[RodKind.apprentices]!.gold, isFalse);
+          expect(completed.rods[RodKind.prestige]!.gold, isFalse);
+        }
+      }
+      final full = BotProgress.fromSetup(game.bots.single).copyWith(
+        apprenticeCities: [for (var city = 1; city <= 6; city++) City(city)],
+      );
+      expect(
+        GameFlow.actionContext(full, const City(7)).canTrainApprentice,
+        isFalse,
+      );
+      final invalidSeventh = GameProgress.start(game).copyWith(
+        phase: GamePhase.disputes,
+        bots: [full],
+        pendingTurn: const BotTurnPlan(
+          destination: City(7),
+          followedLetter: false,
+          deviated: false,
+          followNumerator: 0,
+          followDenominator: 1,
+          bookSlots: [],
+          mainAction: BotMainAction.trainApprentice,
+          actionWeights: {},
+          actionRoll: 0,
+          extra: true,
+        ),
+      );
+      expect(
+        () => GameFlow.completeBot(game, invalidSeventh, const BotTurnInput()),
+        throwsStateError,
+      );
+    },
+  );
 
   test('saved human confirmation phase resumes at disputes', () {
     final oldProgress = GameProgress.start(game).copyWith(
@@ -99,6 +185,48 @@ void main() {
     final codec = GameSnapshotCodec();
     final resumed = codec.decode(codec.encode(game.withProgress(oldProgress)));
     expect(resumed.progress!.phase, GamePhase.disputes);
+  });
+
+  test('prestige preview follows book, letter and apprentice in order', () {
+    final start = GameProgress.start(game);
+    final bot = start.bots.single.copyWith(
+      prestige: 3,
+      books: const [
+        RecipeProgress(
+          remedies: [Remedy.herbs, Remedy.leeches],
+          filledSlots: [0],
+        ),
+      ],
+    );
+    final state = start.copyWith(
+      phase: GamePhase.bot,
+      bots: [bot],
+      pendingTurn: const BotTurnPlan(
+        destination: City(2),
+        followedLetter: true,
+        deviated: false,
+        followNumerator: 1,
+        followDenominator: 1,
+        bookSlots: [(0, 1)],
+        mainAction: BotMainAction.trainApprentice,
+        actionWeights: {},
+        actionRoll: 0,
+      ),
+    );
+    final preview = GameFlow.pendingPrestigePreview(state);
+    expect(preview.bookTotals[0], 4);
+    expect(preview.letterTotal, 5);
+    expect(preview.trainingGain, 1);
+    expect(preview.trainingTotal, 6);
+    final completed = GameFlow.completeBot(
+      game,
+      state,
+      const BotTurnInput(
+        newLetter: City(4),
+        newBook: [Remedy.herbs, Remedy.leeches],
+      ),
+    );
+    expect(completed.bots.single.prestige, preview.finalTotal);
   });
 
   test('completed books award prestige from their remedy symbols', () {
@@ -136,7 +264,7 @@ void main() {
       state,
       const BotTurnInput(newBook: [Remedy.marigolds, Remedy.herbs]),
     );
-    expect(completed.bots.single.prestige, 4);
+    expect(completed.bots.single.prestige, 3);
     expect(completed.bots.single.completedBooks, 2);
     expect(completed.bots.single.books, hasLength(1));
     expect(completed.logs.last, contains('prestígio dos livros +3'));
@@ -173,7 +301,7 @@ void main() {
         const BotTurnInput(instrument: 4, secondInstrument: 4),
       );
       expect(completed.bots.single.instruments, [1, 2, 3, 4, 4]);
-      expect(completed.bots.single.prestige, 5);
+      expect(completed.bots.single.prestige, 4);
       expect(completed.logs.last, contains('prestígio dos instrumentos +4'));
     },
   );
@@ -205,6 +333,40 @@ void main() {
     expect(next.medicusPrestige, 3);
     expect(next.medicusWonThisRound, isFalse);
   });
+
+  test(
+    'neutral barber moves by deck, gains prestige and can reverse a duel',
+    () {
+      final neutralGame = SetupRules.draw(
+        humanCount: 2,
+        botColors: const [],
+        neutralBarber: true,
+        neutralColor: BarberColor.red,
+        random: Random(11),
+      );
+      var progress = GameProgress.start(neutralGame);
+      expect(progress.neutralBarberPrestige, 2);
+      expect(progress.bots, isEmpty);
+      progress = GameFlow.openDisputes(progress);
+      final won = GameFlow.neutralBarberWon(neutralGame, progress);
+      expect(won.neutralBarberPrestige, 1);
+      expect(won.knowledgeCities, [neutralGame.neutralBarber!.initialCity]);
+      final restored = GameSnapshotCodec()
+          .decode(GameSnapshotCodec().encode(neutralGame.withProgress(won)))
+          .progress!;
+      expect(restored.neutralBarberWonThisRound, isTrue);
+      progress = GameFlow.undoNeutralBarberWin(neutralGame, restored);
+      expect(progress.neutralBarberPrestige, 2);
+      expect(progress.knowledgeCities, isEmpty);
+      progress = GameFlow.finishDisputes(neutralGame, progress);
+      expect(progress.round, 2);
+      expect(progress.neutralBarberPrestige, 4);
+      expect(
+        GameFlow.neutralBarberCity(neutralGame, 2),
+        neutralGame.neutralBarber!.movementDeck.first,
+      );
+    },
+  );
 
   test(
     'presence is answered after destination and changes instrument weight',
@@ -522,7 +684,7 @@ void main() {
       final cancelled = GameFlow.undoBotWin(game, state, 0);
       expect(cancelled.pendingTurn, isNull);
       expect(cancelled.disputedBots, isEmpty);
-      expect(cancelled.bots.single.prestige, 1);
+      expect(cancelled.bots.single.prestige, 0);
       final restored = GameSnapshotCodec()
           .decode(GameSnapshotCodec().encode(game.withProgress(state)))
           .progress!;
@@ -543,7 +705,7 @@ void main() {
       expect(state.pendingTurn, isNull);
       expect(state.disputedBots, isEmpty);
       expect(state.disputeActions, isEmpty);
-      expect(state.bots.single.prestige, 1);
+      expect(state.bots.single.prestige, 0);
       expect(state.bots.single.instruments, isEmpty);
       expect(state.bots.single.mainAction, BotMainAction.takeMoney);
     },
@@ -635,6 +797,6 @@ void main() {
     expect(state.bots.single.prestige, 0);
     state = GameFlow.undoBotWin(game, state, 0);
     expect(state.disputedBots, isEmpty);
-    expect(state.bots.single.prestige, 1);
+    expect(state.bots.single.prestige, 0);
   });
 }

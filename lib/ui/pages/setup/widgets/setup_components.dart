@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '/domain/setup/setup_state.dart';
+import '/ui/components/neutral_barber_placement.dart';
+import '/ui/components/medicus_placement.dart';
 import 'setup_bot_section.dart';
-import 'setup_medicus_section.dart';
 import 'setup_summary.dart';
 
 class SetupComponents extends StatelessWidget {
@@ -23,7 +24,11 @@ class SetupComponents extends StatelessWidget {
     children: [
       SetupSummary(game: game),
       const SizedBox(height: 16),
-      SetupMedicusSection(game: game),
+      MedicusPlacement(game: game),
+      if (game.neutralBarber case final neutral?) ...[
+        const Divider(height: 32),
+        NeutralBarberPlacement(setup: neutral),
+      ],
       for (var index = 0; index < game.bots.length; index++) ...[
         const Divider(height: 32),
         SetupBotSection(

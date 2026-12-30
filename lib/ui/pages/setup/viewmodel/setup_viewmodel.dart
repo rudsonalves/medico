@@ -32,13 +32,23 @@ class SetupViewModel extends ChangeNotifier {
   int activeBotIndex = 0;
   int humans = 1;
   int botsForTwo = 1;
+  bool neutralBarber = false;
+  BarberColor? neutralColor;
   final List<BarberColor?> botColors = List.filled(2, null);
   InitialGameState? drawn;
   InitialGameState? confirmed;
 
-  int get botCount => SetupRules.botCount(humans, choiceForTwo: botsForTwo);
+  int get botCount => humans == 1 && neutralBarber
+      ? 1
+      : SetupRules.botCount(humans, choiceForTwo: botsForTwo);
+  int get roundCount => SetupRules.roundCount(
+    humans,
+    botCount,
+    neutralBarber: neutralBarber,
+  );
   bool get colorsReady =>
-      botColors.take(botCount).every((color) => color != null);
+      botColors.take(botCount).every((color) => color != null) &&
+      (!neutralBarber || neutralColor != null);
 
   @override
   void dispose() {
@@ -56,6 +66,9 @@ class SetupViewModel extends ChangeNotifier {
     final game = response.value!.game;
     if (game != null) {
       humans = game.humanCount;
+      neutralBarber = game.neutralBarber != null;
+      neutralColor = game.neutralBarber?.color;
+      if (humans == 2) botsForTwo = game.bots.length;
       for (var i = 0; i < game.bots.length; i++) {
         botColors[i] = game.bots[i].color;
       }
@@ -71,13 +84,31 @@ class SetupViewModel extends ChangeNotifier {
   void changeParticipants(int count, [int? bots]) {
     humans = count;
     if (bots != null) botsForTwo = bots;
+    neutralBarber = count == 2 && botsForTwo == 0;
+    neutralColor = null;
+    botColors.fillRange(0, botColors.length, null);
+    drawn = null;
+    notifyListeners();
+  }
+
+  void chooseOneHumanNeutral(bool selected) {
+    humans = 1;
+    neutralBarber = selected;
+    neutralColor = null;
     botColors.fillRange(0, botColors.length, null);
     drawn = null;
     notifyListeners();
   }
 
   void chooseBotColor(int index, BarberColor color) {
+    if (color == neutralColor) return;
     botColors[index] = color;
+    notifyListeners();
+  }
+
+  void chooseNeutralColor(BarberColor color) {
+    if (botColors.take(botCount).contains(color)) return;
+    neutralColor = color;
     notifyListeners();
   }
 
@@ -111,7 +142,15 @@ class SetupViewModel extends ChangeNotifier {
 
   void back() {
     if (step == 2) drawn = null;
-    if (step == 3) activeBotIndex = drawn!.bots.length - 1;
+    if (step == 3 && drawn!.bots.isEmpty) {
+      drawn = null;
+      step = 1;
+      notifyListeners();
+      return;
+    }
+    if (step == 3) {
+      activeBotIndex = drawn!.bots.isEmpty ? 0 : drawn!.bots.length - 1;
+    }
     step--;
     notifyListeners();
   }
@@ -143,11 +182,13 @@ class SetupViewModel extends ChangeNotifier {
     final result = SetupRules.draw(
       humanCount: humans,
       botColors: botColors.take(botCount).cast<BarberColor>().toList(),
+      neutralBarber: neutralBarber,
+      neutralColor: neutralColor,
       random: random,
     );
     drawn = result;
     activeBotIndex = 0;
-    step = 2;
+    step = result.bots.isEmpty ? 3 : 2;
     notifyListeners();
     return Success(result);
   }
@@ -202,6 +243,8 @@ class SetupViewModel extends ChangeNotifier {
     activeBotIndex = 0;
     humans = 1;
     botsForTwo = 1;
+    neutralBarber = false;
+    neutralColor = null;
     botColors.fillRange(0, botColors.length, null);
     notifyListeners();
     return const Success(unit);

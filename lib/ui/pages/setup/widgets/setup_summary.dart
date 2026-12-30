@@ -16,7 +16,8 @@ class SetupSummary extends StatelessWidget {
     children: [
       Text(
         '${game.humanCount} humanos · '
-        '${game.bots.length} bots · '
+        '${game.bots.isEmpty ? '' : '${game.bots.length} ${game.bots.length == 1 ? 'bot' : 'bots'} · '}'
+        '${game.neutralBarber == null ? '' : 'Bot padrão · '}'
         '${game.roundCount} rodadas',
       ),
       const SizedBox(height: 8),
@@ -34,6 +35,8 @@ class SetupSummary extends StatelessWidget {
                 ),
               ],
             ),
+          if (game.neutralBarber case final neutral?)
+            Image.asset(neutral.color.asset, width: 32, height: 32),
         ],
       ),
     ],

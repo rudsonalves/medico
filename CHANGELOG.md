@@ -1,5 +1,52 @@
 # Changelog
 
+## 2026/12/30 - app/gaming-06
+
+Added the Neutral Barber from the rulebook as a match option, with setup instructions, a saved movement deck, and reversible dispute outcomes. Updated app bot scoring so prestige comes from completed actions, and added on-screen cues for adjusting prestige and collecting Rods of Asclepius.
+
+1. **`lib/domain/setup`**
+
+   * Added `NeutralBarberSetup` to store the selected color, starting city, and shuffled seven-city movement deck. Preserved it when updating bot setup or game progress.
+   * Added two match configurations with the Neutral Barber. One human can play with one app bot and the Neutral Barber, and two humans can play with the Neutral Barber alone. Both configurations run for eight rounds because the Neutral Barber is excluded from the active participant count.
+   * Validated the Neutral Barber’s color against the app bot colors and drew its starting city from the cities left after placing the Medicus and app bots.
+
+2. **`lib/domain/game`**
+
+   * Changed app bots to start at zero prestige and removed the automatic round bonus. Each delivered letter awards one prestige. The second apprentice awards one prestige, and each subsequent apprentice awards two. Training is limited to six apprentices, including the initial placement, with one apprentice per city.
+   * Added `BotPrestigePreview` to calculate running totals for completed recipe books, letter deliveries, instrument purchases, and apprentice training. Added training previews for eligible apprentice and prestige Rods. The apprentice Rod counts the initial placement toward the five-apprentice threshold.
+   * Added Neutral Barber round and dispute state. The Neutral Barber starts at two prestige, gains two per later round, and moves according to its saved deck. Recording a dispute win deducts one prestige and records a knowledge marker in its city. Reversing the win restores prestige and removes the marker if that win added it.
+   * Added a direct transition from the opening instructions to disputes for matches without app bots.
+
+3. **`lib/data/services/game`**
+
+   * Bumped the snapshot format to version 9 and added persistence for the Neutral Barber’s color, starting city, movement deck, prestige, and dispute state.
+   * Validated deck contents, participant combinations, colors, and progress for matches with zero app bots. Preserved active progress from version 7 onward and retained support for reopening legacy matches with two humans and two app bots. Version 8 saves without a recognized Neutral Barber color receive an available color.
+
+4. **`lib/ui/pages/setup` and `lib/ui/components`**
+
+   * Updated participant selection, color dialogs, and match summaries for the new configurations. Color selection prevents the Neutral Barber and app bots from sharing a color, and setup skips bot preparation when no app bots are selected.
+   * Replaced the setup-only `SetupMedicusSection` with the shared `MedicusPlacement` component and added `NeutralBarberPlacement`. Both setup and the opening round use these components to show where to place the figures, apprentices, and prestige markers.
+
+5. **`lib/ui/pages/game` and `lib/ui/components/prestige_change.dart`**
+
+   * Added round instructions for the Medicus and Neutral Barber. From round two, the Neutral Barber instructions show the destination, remedy placement, when to return a full market stall to the box, apprentice payments, and the updated prestige total.
+   * Connected the game view model to the direct dispute transition and to recording or reversing a Neutral Barber win. The dispute screen shows each figure in its current city, including when the Neutral Barber and an app bot share a city.
+   * Added a shared prestige indicator for action gains, dispute deductions, and updated totals. Bot turn and dispute screens now show when apprentice training earns a Rod and which physical Rod to collect.
+
+6. **`docs/BOT_RULES.md` and `lib/ui/pages/setup/AGENT.md`**
+
+   * Documented the supported match configurations, round counts, Neutral Barber setup and dispute rules, revised app bot prestige awards, and the apprentice Rod threshold.
+   * Removed setup guidance that referred to the deleted `SetupMedicusSection`.
+
+7. **`test/`**
+
+   * Added setup coverage for the Neutral Barber configurations, color conflicts, city draws, deck contents, and the setup flow without app bots.
+   * Added persistence coverage for version 7 progress, Neutral Barber color and deck round-tripping, and rejection of invalid colors.
+   * Added game-flow and widget coverage for Neutral Barber movement, reversible disputes, shared dispute cities, prestige previews, apprentice limits, and the fifth apprentice qualifying for both Rods when the thresholds are met. Updated existing expectations for the revised scoring and Medicus instructions.
+
+### Conclusion
+
+The app now guides players through Neutral Barber matches from setup through dispute resolution, with saved state preserving where play should resume. App bot turns also show how completed actions affect the physical prestige track and when players should collect a Rod.
 ## 2026/12/30 - app/gaming-05
 
 Refactored dependency injection for the splash, setup, and game screens so routes resolve ViewModel instances and pages manage their lifecycle. Updated the game screen’s presentation and clarified how players place and move the Medicus on the physical board.

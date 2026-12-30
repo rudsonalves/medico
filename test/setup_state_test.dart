@@ -23,18 +23,20 @@ void main() {
   test('participant combinations determine bot and round counts', () {
     expect(SetupRules.botCount(1), 2);
     expect(SetupRules.botCount(2, choiceForTwo: 1), 1);
-    expect(SetupRules.botCount(2, choiceForTwo: 2), 2);
+    expect(SetupRules.botCount(2, choiceForTwo: 0), 0);
     expect(SetupRules.botCount(3), 1);
     expect(SetupRules.roundCount(1, 2), 9);
     expect(SetupRules.roundCount(2, 1), 9);
-    expect(SetupRules.roundCount(2, 2), 8);
+    expect(SetupRules.roundCount(2, 0, neutralBarber: true), 8);
+    expect(SetupRules.roundCount(1, 1, neutralBarber: true), 8);
     expect(SetupRules.roundCount(3, 1), 8);
     expect(() => SetupRules.botCount(2), throwsArgumentError);
+    expect(SetupRules.botCount(2, choiceForTwo: 2), 2);
   });
 
   test('Medicus is drawn first, then bots, leaving cities for humans', () {
     InitialGameState draw() => SetupRules.draw(
-      humanCount: 2,
+      humanCount: 1,
       botColors: [BarberColor.red, BarberColor.yellow],
       random: Random(42),
     );
@@ -58,7 +60,7 @@ void main() {
       second.bots.map((bot) => bot.city),
     );
     expect(cities.where((city) => !occupied.contains(city)), hasLength(4));
-    expect(first.roundCount, 8);
+    expect(first.roundCount, 9);
   });
 
   test('draw rejects duplicate bot colors', () {
@@ -66,6 +68,41 @@ void main() {
       () => SetupRules.draw(
         humanCount: 1,
         botColors: [BarberColor.red, BarberColor.red],
+      ),
+      throwsArgumentError,
+    );
+  });
+
+  test('neutral barber has its own color, city and movement deck', () {
+    final source = SequenceRandom(List.filled(12, 0));
+    final game = SetupRules.draw(
+      humanCount: 1,
+      botColors: [BarberColor.blue],
+      neutralBarber: true,
+      neutralColor: BarberColor.red,
+      random: source,
+    );
+    expect(game.roundCount, 8);
+    expect(game.neutralBarber!.color, BarberColor.red);
+    expect(game.neutralBarber!.initialCity, isNot(game.medicusCity));
+    expect(game.neutralBarber!.movementDeck.toSet(), cities.toSet());
+    expect(
+      game.neutralBarber!.cityInRound(2),
+      game.neutralBarber!.movementDeck.first,
+    );
+    expect(
+      () => SetupRules.draw(
+        humanCount: 2,
+        botColors: [BarberColor.blue, BarberColor.green],
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => SetupRules.draw(
+        humanCount: 1,
+        botColors: [BarberColor.blue],
+        neutralBarber: true,
+        neutralColor: BarberColor.blue,
       ),
       throwsArgumentError,
     );

@@ -5,11 +5,14 @@ import '/app/routing/routes.dart';
 import '/domain/game/game_flow.dart';
 import '/domain/game/game_progress.dart';
 import '/domain/setup/setup_state.dart';
+import '/ui/components/medicus_placement.dart';
 import '/ui/components/smoked_glass.dart';
 import 'viewmodel/game_viewmodel.dart';
 import 'widgets/bot_section.dart';
 import 'widgets/bot_start_buttons.dart';
 import 'widgets/dispute_section.dart';
+import 'widgets/medicus_round.dart';
+import 'widgets/neutral_barber_round.dart';
 import 'widgets/restart_confirmation_dialog.dart';
 
 class GamePage extends StatefulWidget {
@@ -238,24 +241,21 @@ class _GamePageState extends State<GamePage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           if (phase == GamePhase.medicus) ...[
+                            if (progress.completedBots.isEmpty &&
+                                progress.round == 1)
+                              MedicusPlacement(game: _game),
+                            if (progress.completedBots.isEmpty &&
+                                progress.round > 1)
+                              MedicusRound(prestige: progress.medicusPrestige),
                             if (progress.completedBots.isEmpty)
-                              Row(
-                                children: [
-                                  Image.asset(
-                                    'assets/barbers/medicus.png',
-                                    width: 64,
-                                    height: 64,
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Text(
-                                      progress.round == 1
-                                          ? 'Coloque o meeple do Medicus na cidade sorteada e seu marcador em 2 pontos de prestígio.'
-                                          : 'Acrescente 2 de prestígio ao marcador do Medicus. Mova-o para a próxima cidade adjacente no sentido horário.',
-                                    ),
-                                  ),
-                                ],
-                              ),
+                              if (_game.neutralBarber case final neutral?) ...[
+                                const Divider(),
+                                NeutralBarberRound(
+                                  setup: neutral,
+                                  round: progress.round,
+                                  prestige: progress.neutralBarberPrestige,
+                                ),
+                              ],
                             BotStartButtons(
                               bots: _game.bots,
                               completedBots: progress.completedBots,
@@ -267,6 +267,17 @@ class _GamePageState extends State<GamePage> {
                                 ),
                               ),
                             ),
+                            if (_game.bots.isEmpty)
+                              FilledButton(
+                                onPressed: _saving
+                                    ? null
+                                    : () => _apply(
+                                        const GameIntent(
+                                          GameIntentType.openDisputes,
+                                        ),
+                                      ),
+                                child: const Text('Ir para disputas'),
+                              ),
                           ],
                           if (phase == GamePhase.bot)
                             BotSection(
@@ -338,6 +349,14 @@ class _GamePageState extends State<GamePage> {
                                 _game,
                                 progress.round,
                               ),
+                              neutralBarberCity: _game.neutralBarber == null
+                                  ? null
+                                  : GameFlow.neutralBarberCity(
+                                      _game,
+                                      progress.round,
+                                    ),
+                              neutralBarberAsset:
+                                  _game.neutralBarber?.color.asset,
                               onBotWon: (index) => _apply(
                                 GameIntent(
                                   GameIntentType.planExtra,
@@ -352,6 +371,16 @@ class _GamePageState extends State<GamePage> {
                               ),
                               onMedicusWon: () => _apply(
                                 const GameIntent(GameIntentType.medicusWon),
+                              ),
+                              onNeutralBarberWon: () => _apply(
+                                const GameIntent(
+                                  GameIntentType.neutralBarberWon,
+                                ),
+                              ),
+                              onUndoNeutralBarberWin: () => _apply(
+                                const GameIntent(
+                                  GameIntentType.undoNeutralBarberWin,
+                                ),
                               ),
                               onUndoMedicusWin: () => _apply(
                                 const GameIntent(GameIntentType.undoMedicusWin),

@@ -4,7 +4,7 @@ import '../../../domain/setup/setup_state.dart';
 import 'game_progress_codec.dart';
 
 class GameSnapshotCodec {
-  static const version = 7;
+  static const version = 9;
 
   String encode(InitialGameState game) {
     if (game.bots.any((bot) => !bot.resourcesReady || bot.strategy == null)) {
@@ -27,6 +27,16 @@ class GameSnapshotCodec {
           },
       ],
       'medicusCity': game.medicusCity.number,
+      'neutralBarber': game.neutralBarber == null
+          ? null
+          : {
+              'color': game.neutralBarber!.color.name,
+              'initialCity': game.neutralBarber!.initialCity.number,
+              'movementDeck': [
+                for (final city in game.neutralBarber!.movementDeck)
+                  city.number,
+              ],
+            },
       'roundCount': game.roundCount,
       'progress': game.progress == null
           ? null
@@ -43,6 +53,8 @@ class GameSnapshotCodec {
             data['version'] != 4 &&
             data['version'] != 5 &&
             data['version'] != 6 &&
+            data['version'] != 7 &&
+            data['version'] != 8 &&
             data['version'] != version)) {
       throw const FormatException('Versão da partida não suportada.');
     }
@@ -117,16 +129,63 @@ class GameSnapshotCodec {
       );
     }
     final medicusCity = city(medicusNumber);
+    NeutralBarberSetup? neutralBarber;
+    if (data['version'] >= 8 && data['neutralBarber'] != null) {
+      final raw = data['neutralBarber'];
+      if (raw is! Map<String, dynamic> || raw['movementDeck'] is! List) {
+        throw const FormatException('Barbeiro neutro inválido.');
+      }
+      final deck = [
+        for (final number in raw['movementDeck'] as List) city(number),
+      ];
+      if (deck.length != 7 || deck.toSet().length != 7) {
+        throw const FormatException('Baralho do barbeiro neutro inválido.');
+      }
+      final neutralColors = BarberColor.values.where(
+        (color) => color.name == raw['color'],
+      );
+      if (data['version'] >= 9 && neutralColors.length != 1) {
+        throw const FormatException('Cor do barbeiro neutro inválida.');
+      }
+      final neutralColor = neutralColors.isNotEmpty
+          ? neutralColors.single
+          : BarberColor.values.firstWhere(
+              (color) => bots.every((bot) => bot.color != color),
+            );
+      neutralBarber = NeutralBarberSetup(
+        color: neutralColor,
+        initialCity: city(raw['initialCity']),
+        movementDeck: List.unmodifiable(deck),
+      );
+    }
     final occupied = [medicusCity, ...bots.map((b) => b.city)];
+    final validCombination = switch ((
+      humanCount,
+      bots.length,
+      neutralBarber != null,
+    )) {
+      (1, 2, false) ||
+      (1, 1, true) ||
+      (2, 1, false) ||
+      (2, 0, true) ||
+      (3, 1, false) ||
+      (2, 2, false) => true,
+      _ => false,
+    };
     if (humanCount < 1 ||
         humanCount > 3 ||
-        bots.length !=
-            (humanCount == 2 ? bots.length : SetupRules.botCount(humanCount)) ||
-        (humanCount == 2 && bots.length != 1 && bots.length != 2) ||
+        !validCombination ||
         bots.map((b) => b.color).toSet().length != bots.length ||
+        (neutralBarber != null &&
+            bots.any((bot) => bot.color == neutralBarber!.color)) ||
         bots.map((b) => b.name).toSet().length != bots.length ||
         occupied.toSet().length != occupied.length ||
-        roundCount != SetupRules.roundCount(humanCount, bots.length)) {
+        roundCount !=
+            SetupRules.roundCount(
+              humanCount,
+              bots.length,
+              neutralBarber: neutralBarber != null,
+            )) {
       throw const FormatException('Configuração da partida inválida.');
     }
     return InitialGameState(
@@ -134,8 +193,14 @@ class GameSnapshotCodec {
       bots: List.unmodifiable(bots),
       medicusCity: medicusCity,
       roundCount: roundCount,
-      progress: data['version'] == version && data['progress'] != null
-          ? GameProgressCodec.decode(data['progress'], bots.length, roundCount)
+      neutralBarber: neutralBarber,
+      progress: data['version'] >= 7 && data['progress'] != null
+          ? GameProgressCodec.decode(
+              data['progress'],
+              bots.length,
+              roundCount,
+              hasNeutralBarber: neutralBarber != null,
+            )
           : null,
     );
   }

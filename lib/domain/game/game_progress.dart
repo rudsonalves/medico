@@ -21,6 +21,9 @@ class GameProgress {
   final GamePhase phase;
   final int botIndex;
   final int medicusPrestige;
+  final int neutralBarberPrestige;
+  final bool neutralBarberWonThisRound;
+  final bool neutralKnowledgeAdded;
   final bool medicusWonThisRound;
   final bool medicusKnowledgeAdded;
   final List<BotProgress> bots;
@@ -40,6 +43,9 @@ class GameProgress {
     required this.phase,
     required this.botIndex,
     this.medicusPrestige = 2,
+    this.neutralBarberPrestige = 0,
+    this.neutralBarberWonThisRound = false,
+    this.neutralKnowledgeAdded = false,
     this.medicusWonThisRound = false,
     this.medicusKnowledgeAdded = false,
     required this.bots,
@@ -60,6 +66,9 @@ class GameProgress {
     GamePhase? phase,
     int? botIndex,
     int? medicusPrestige,
+    int? neutralBarberPrestige,
+    bool? neutralBarberWonThisRound,
+    bool? neutralKnowledgeAdded,
     bool? medicusWonThisRound,
     bool? medicusKnowledgeAdded,
     List<BotProgress>? bots,
@@ -80,6 +89,10 @@ class GameProgress {
     phase: phase ?? this.phase,
     botIndex: botIndex ?? this.botIndex,
     medicusPrestige: medicusPrestige ?? this.medicusPrestige,
+    neutralBarberPrestige: neutralBarberPrestige ?? this.neutralBarberPrestige,
+    neutralBarberWonThisRound:
+        neutralBarberWonThisRound ?? this.neutralBarberWonThisRound,
+    neutralKnowledgeAdded: neutralKnowledgeAdded ?? this.neutralKnowledgeAdded,
     medicusWonThisRound: medicusWonThisRound ?? this.medicusWonThisRound,
     medicusKnowledgeAdded: medicusKnowledgeAdded ?? this.medicusKnowledgeAdded,
     bots: bots ?? this.bots,
@@ -102,13 +115,11 @@ class GameProgress {
     phase: GamePhase.medicus,
     botIndex: 0,
     medicusPrestige: 2,
-    bots: [
-      for (final bot in game.bots)
-        BotProgress.fromSetup(bot).copyWith(prestige: 1),
-    ],
+    neutralBarberPrestige: game.neutralBarber == null ? 0 : 2,
+    bots: [for (final bot in game.bots) BotProgress.fromSetup(bot)],
     rods: {for (final kind in RodKind.values) kind: const RodSupply()},
     logs: const [
-      'Rodada 1: Medicus inicia a rodada. Bots ganham 1 prestígio. Estado salvo.',
+      'Rodada 1: Medicus inicia a rodada. Bots começam com 0 prestígio. Estado salvo.',
     ],
   );
 }

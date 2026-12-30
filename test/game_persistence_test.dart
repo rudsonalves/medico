@@ -116,6 +116,45 @@ void main() {
     expect(() => codec.encode(restored), throwsFormatException);
   });
 
+  test('version 7 keeps its active round without a neutral barber', () {
+    final codec = GameSnapshotCodec();
+    final legacy = jsonDecode(
+      codec.encode(initial.withProgress(GameProgress.start(initial))),
+    ) as Map<String, dynamic>;
+    legacy['version'] = 7;
+    legacy.remove('neutralBarber');
+    final progress = legacy['progress'] as Map<String, dynamic>;
+    progress.remove('neutralBarberPrestige');
+    progress.remove('neutralBarberWonThisRound');
+    progress.remove('neutralKnowledgeAdded');
+    final restored = codec.decode(jsonEncode(legacy));
+    expect(restored.progress?.round, 1);
+    expect(restored.neutralBarber, isNull);
+  });
+
+  test('neutral barber color and movement deck survive reopening', () {
+    final codec = GameSnapshotCodec();
+    final game = SetupRules.draw(
+      humanCount: 2,
+      botColors: const [],
+      neutralBarber: true,
+      neutralColor: BarberColor.yellow,
+      random: Random(14),
+    );
+    final restored = codec.decode(
+      codec.encode(game.withProgress(GameProgress.start(game))),
+    );
+    expect(restored.neutralBarber?.color, BarberColor.yellow);
+    expect(
+      restored.neutralBarber?.movementDeck,
+      game.neutralBarber?.movementDeck,
+    );
+    expect(restored.progress?.neutralBarberPrestige, 2);
+    final invalid = jsonDecode(codec.encode(game)) as Map<String, dynamic>;
+    (invalid['neutralBarber'] as Map<String, dynamic>)['color'] = 'unknown';
+    expect(() => codec.decode(jsonEncode(invalid)), throwsFormatException);
+  });
+
   test('version 3 games receive the existing standard strategy', () {
     final codec = GameSnapshotCodec();
     final previous = jsonDecode(codec.encode(initial)) as Map<String, dynamic>;
@@ -252,7 +291,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.textContaining('Confirme suas escolhas'), findsNothing);
-      expect(find.text('Medicus'), findsOneWidget);
+      expect(find.bySemanticsLabel('Medicus'), findsOneWidget);
       expect(find.text('Reiniciar preparação'), findsOneWidget);
       await tester.ensureVisible(find.text('Reiniciar preparação'));
       await tester.pump();

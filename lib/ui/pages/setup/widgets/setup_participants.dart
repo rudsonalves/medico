@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '/domain/setup/setup_state.dart';
 import '../viewmodel/setup_viewmodel.dart';
 
 class SetupParticipants extends StatelessWidget {
@@ -29,25 +28,47 @@ class SetupParticipants extends StatelessWidget {
         ],
       ),
       const SizedBox(height: 18),
-      if (viewmodel.humans == 2) ...[
-        const Text('Quantos bots?'),
+      if (viewmodel.humans == 1) ...[
+        const Text('Composição da partida'),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
           children: [
-            for (final count in [1, 2])
-              ChoiceChip(
-                label: Text('$count ${count == 1 ? 'bot' : 'bots'}'),
-                selected: viewmodel.botsForTwo == count,
-                onSelected: (_) => viewmodel.changeParticipants(2, count),
-              ),
+            ChoiceChip(
+              label: const Text('2 bots'),
+              selected: !viewmodel.neutralBarber,
+              onSelected: (_) => viewmodel.chooseOneHumanNeutral(false),
+            ),
+            ChoiceChip(
+              label: const Text('1 bot + Bot padrão'),
+              selected: viewmodel.neutralBarber,
+              onSelected: (_) => viewmodel.chooseOneHumanNeutral(true),
+            ),
+          ],
+        ),
+      ] else if (viewmodel.humans == 2) ...[
+        const Text('Composição da partida'),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          children: [
+            ChoiceChip(
+              label: const Text('1 bot'),
+              selected: viewmodel.botsForTwo == 1,
+              onSelected: (_) => viewmodel.changeParticipants(2, 1),
+            ),
+            ChoiceChip(
+              label: const Text('Bot padrão'),
+              selected: viewmodel.botsForTwo == 0,
+              onSelected: (_) => viewmodel.changeParticipants(2, 0),
+            ),
           ],
         ),
       ] else
         Text('A partida terá ${viewmodel.botCount} bots.'),
       const SizedBox(height: 12),
       Text(
-        '${SetupRules.roundCount(viewmodel.humans, viewmodel.botCount)} rodadas',
+        '${viewmodel.roundCount} rodadas',
       ),
     ],
   );

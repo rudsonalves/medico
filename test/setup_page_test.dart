@@ -23,6 +23,77 @@ class EmptyGameRepository implements ActiveGameRepository {
 }
 
 void main() {
+  testWidgets('one human can choose one bot and the neutral barber', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SetupPage(
+          viewmodel: SetupViewModel(repository: EmptyGameRepository()),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.text('1 bot + Bot padrão'));
+    await tester.pump();
+    expect(find.text('8 rodadas'), findsOneWidget);
+    await tester.tap(find.text('Continuar'));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('select-bot-0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('select-bot-1')), findsNothing);
+    expect(find.byKey(const ValueKey('select-neutral-color')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('select-bot-0')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('bot-color-0-blue')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('select-neutral-color')));
+    await tester.pump();
+    expect(
+      tester
+          .widget<ChoiceChip>(
+            find.byKey(const ValueKey('bot-color--1-blue')),
+          )
+          .onSelected,
+      isNull,
+    );
+  });
+
+  testWidgets('two humans can prepare only the neutral barber', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SetupPage(
+          viewmodel: SetupViewModel(
+            repository: EmptyGameRepository(),
+            random: Random(12),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.widgetWithText(ChoiceChip, '2'));
+    await tester.pump();
+    await tester.tap(find.text('Bot padrão'));
+    await tester.pump();
+    expect(find.text('8 rodadas'), findsOneWidget);
+    await tester.tap(find.text('Continuar'));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('select-neutral-color')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('bot-color--1-red')));
+    await tester.pump();
+    await tester.tap(find.text('Sortear cidades'));
+    await tester.pump();
+    expect(find.bySemanticsLabel('Barbeiro neutro'), findsOneWidget);
+    expect(find.text('Confirmar preparação'), findsOneWidget);
+    await tester.tap(find.text('Voltar'));
+    await tester.pump();
+    expect(find.text('Sortear cidades'), findsOneWidget);
+    await tester.tap(find.text('Sortear cidades'));
+    await tester.pump();
+    await tester.tap(find.text('Confirmar preparação'));
+    await tester.pump();
+    expect(find.text('Iniciar partida'), findsOneWidget);
+  });
   testWidgets('letter uses origin shield and destination banner', (
     tester,
   ) async {
@@ -154,7 +225,7 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.text('A partida terá 2 bots.'), findsOneWidget);
+    expect(find.text('2 bots'), findsOneWidget);
     await tester.tap(find.text('Continuar'));
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('select-bot-0')));
@@ -167,7 +238,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sortear cidades'));
     await tester.pump();
-    expect(find.text('Medicus'), findsOneWidget);
+    expect(find.bySemanticsLabel('Medicus'), findsOneWidget);
     expect(find.text('Arven'), findsNothing);
     expect(find.byKey(const ValueKey('human-city-0-1')), findsNothing);
     expect(find.text('Confirmar preparação'), findsNothing);

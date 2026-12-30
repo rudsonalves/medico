@@ -7,6 +7,76 @@ import 'package:medico/ui/pages/game/widgets/dispute_extra_action.dart';
 import 'package:medico/ui/pages/game/widgets/dispute_section.dart';
 
 void main() {
+  testWidgets('neutral barber and app bot can be shown in the same duel city', (
+    tester,
+  ) async {
+    const game = InitialGameState(
+      humanCount: 1,
+      roundCount: 8,
+      medicusCity: City(3),
+      neutralBarber: NeutralBarberSetup(
+        color: BarberColor.yellow,
+        initialCity: City(1),
+        movementDeck: cities,
+      ),
+      bots: [
+        BotSetup(
+          name: 'Arven',
+          color: BarberColor.blue,
+          city: City(2),
+          strategy: BotStrategy.standard,
+          deliveryDestination: City(3),
+          recipeRemedies: [Remedy.herbs, Remedy.leeches],
+        ),
+      ],
+    );
+    final start = GameProgress.start(game);
+    final progress = start.copyWith(
+      phase: GamePhase.disputes,
+      bots: [start.bots.single.copyWith(city: const City(1))],
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: DisputeSection(
+            progress: progress,
+            botNames: const ['Arven'],
+            botAssets: const ['assets/barbers/blue.png'],
+            saving: false,
+            medicusCity: const City(3),
+            neutralBarberCity: const City(1),
+            neutralBarberAsset: BarberColor.yellow.asset,
+            onBotWon: (_) {},
+            onUndoBotWin: (_) {},
+            onMedicusWon: () {},
+            onUndoMedicusWin: () {},
+            onNeutralBarberWon: () {},
+            onUndoNeutralBarberWin: () {},
+            onCompleteExtra: () {},
+            onFinish: () {},
+            instrument: null,
+            secondInstrument: null,
+            onInstrument: (_) {},
+            onSecondInstrument: (_) {},
+          ),
+        ),
+      ),
+    );
+    expect(find.byKey(const ValueKey('dispute-neutral-yes')), findsOneWidget);
+    expect(find.byKey(const ValueKey('dispute-bot-0-yes')), findsOneWidget);
+    expect(
+      tester
+          .widgetList<Image>(find.byType(Image))
+          .any(
+            (image) =>
+                image.image is AssetImage &&
+                (image.image as AssetImage).assetName ==
+                    BarberColor.yellow.asset,
+          ),
+      isTrue,
+    );
+  });
+
   testWidgets('second action appears below the selected winner', (
     tester,
   ) async {

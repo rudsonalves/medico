@@ -7,11 +7,13 @@ import 'setup_participants.dart';
 class SetupBotSelection extends StatelessWidget {
   final SetupViewModel viewmodel;
   final ValueChanged<int> onSelectBot;
+  final VoidCallback onSelectNeutral;
 
   const SetupBotSelection({
     super.key,
     required this.viewmodel,
     required this.onSelectBot,
+    required this.onSelectNeutral,
   });
 
   @override
@@ -20,8 +22,8 @@ class SetupBotSelection extends StatelessWidget {
     children: [
       SetupParticipants(viewmodel: viewmodel),
       const Divider(height: 32),
-      const Text('Selecione os bots'),
-      const SizedBox(height: 12),
+      if (viewmodel.botCount > 0) const Text('Selecione os bots'),
+      if (viewmodel.botCount > 0) const SizedBox(height: 12),
       for (var index = 0; index < viewmodel.botCount; index++)
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
@@ -40,6 +42,18 @@ class SetupBotSelection extends StatelessWidget {
             ],
           ),
         ),
+      if (viewmodel.neutralBarber) ...[
+        const Text('Bot padrão'),
+        TextButton(
+          key: const ValueKey('select-neutral-color'),
+          onPressed: onSelectNeutral,
+          child: Image.asset(
+            viewmodel.neutralColor?.asset ?? 'assets/barbers/barbier.png',
+            width: 54,
+            height: 54,
+          ),
+        ),
+      ],
     ],
   );
 }

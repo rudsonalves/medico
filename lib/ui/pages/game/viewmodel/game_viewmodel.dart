@@ -19,6 +19,9 @@ enum GameIntentType {
   declineMarketStall,
   planExtra,
   medicusWon,
+  neutralBarberWon,
+  undoNeutralBarberWin,
+  openDisputes,
   undoBotWin,
   undoMedicusWin,
   finishDisputes,
@@ -156,6 +159,15 @@ class GameViewModel extends ChangeNotifier {
           _random,
         ),
         GameIntentType.medicusWon => GameFlow.medicusWon(game, state),
+        GameIntentType.neutralBarberWon => GameFlow.neutralBarberWon(
+          game,
+          state,
+        ),
+        GameIntentType.undoNeutralBarberWin => GameFlow.undoNeutralBarberWin(
+          game,
+          state,
+        ),
+        GameIntentType.openDisputes => GameFlow.openDisputes(state),
         GameIntentType.undoBotWin => GameFlow.undoBotWin(
           game,
           state,

@@ -3,6 +3,7 @@ import 'dart:math';
 import '../setup/setup_state.dart';
 import 'bot_action_rules.dart';
 import 'bot_destination_rules.dart';
+import 'bot_prestige_preview.dart';
 import 'bot_turn_input.dart';
 import 'dispute_bot_checkpoint.dart';
 import 'game_progress.dart';
@@ -10,6 +11,72 @@ import 'game_progress.dart';
 export 'bot_turn_input.dart';
 
 class GameFlow {
+  static int trainingPrestigeGain(BotProgress bot) =>
+      bot.apprenticeCities.length == 1 ? 1 : 2;
+
+  static BotPrestigePreview pendingPrestigePreview(
+    GameProgress state, {
+    int? instrument,
+    int? secondInstrument,
+  }) {
+    final plan = state.pendingTurn;
+    if (plan == null) throw StateError('Não há ação pendente.');
+    final bot = state.bots[state.botIndex];
+    var total = bot.prestige;
+    final bookTotals = <int, int>{};
+    for (final index in completedBookIndices(state)) {
+      total += bot.books[index].prestige;
+      bookTotals[index] = total;
+    }
+    final letterTotal = needsNewLetter(state) ? ++total : null;
+    var instrumentGain = 0;
+    int? instrumentTotal;
+    if (plan.mainAction == BotMainAction.buyInstruments && instrument != null) {
+      instrumentGain =
+          InstrumentRules.prestige([
+            ...bot.instruments,
+            instrument,
+            ?secondInstrument,
+          ]) -
+          InstrumentRules.prestige(bot.instruments);
+      total += instrumentGain;
+      instrumentTotal = total;
+    }
+    final trainingGain = plan.mainAction == BotMainAction.trainApprentice
+        ? trainingPrestigeGain(bot)
+        : 0;
+    final trainingTotal = trainingGain > 0 ? total += trainingGain : null;
+    if (plan.extra) total = max(0, total - 1);
+    return BotPrestigePreview(
+      bookTotals: Map.unmodifiable(bookTotals),
+      letterTotal: letterTotal,
+      instrumentGain: instrumentGain,
+      instrumentTotal: instrumentTotal,
+      trainingGain: trainingGain,
+      trainingTotal: trainingTotal,
+      finalTotal: total,
+    );
+  }
+
+  static List<RodKind> pendingTrainingRods(GameProgress state) {
+    final plan = state.pendingTurn;
+    if (plan == null || plan.mainAction != BotMainAction.trainApprentice) {
+      return const [];
+    }
+    final bot = state.bots[state.botIndex];
+    final prestige = pendingPrestigePreview(state).finalTotal;
+    return [
+      if (bot.apprenticeCities.length + 1 >= 5 &&
+          !bot.claimedRods.contains(RodKind.apprentices) &&
+          state.rods[RodKind.apprentices]!.available)
+        RodKind.apprentices,
+      if (prestige >= 15 &&
+          !bot.claimedRods.contains(RodKind.prestige) &&
+          state.rods[RodKind.prestige]!.available)
+        RodKind.prestige,
+    ];
+  }
+
   static String _actionName(BotMainAction action) => switch (action) {
     BotMainAction.buyInstruments => 'comprar instrumentos',
     BotMainAction.trainApprentice => 'treinar aprendiz',
@@ -29,7 +96,7 @@ class GameFlow {
       RodKind.instruments: bot.instruments.toSet().length >= 6,
       RodKind.books: bot.completedBooks >= 4,
       RodKind.markets: bot.marketStalls >= 5,
-      RodKind.apprentices: bot.apprenticeCities.toSet().length >= 5,
+      RodKind.apprentices: bot.apprenticeCities.length >= 5,
     };
     for (final entry in thresholds.entries) {
       if (entry.value && !bot.claimedRods.contains(entry.key)) {
@@ -72,7 +139,7 @@ class GameFlow {
   }) => BotActionContext(
     otherFigurePresent: otherFigurePresent,
     canTrainApprentice:
-        !bot.apprenticeCities.contains(city) && bot.apprenticeCities.length < 7,
+        !bot.apprenticeCities.contains(city) && bot.apprenticeCities.length < 6,
     nextApprenticeCost: bot.apprenticeCities.length < 2
         ? 2
         : bot.apprenticeCities.length < 3
@@ -488,6 +555,11 @@ class GameFlow {
             plan.actionWeights[BotMainAction.buyInstruments] != 60)) {
       throw ArgumentError('Segundo instrumento inválido.');
     }
+    if (plan.mainAction == BotMainAction.trainApprentice &&
+        (bot.apprenticeCities.length >= 6 ||
+            bot.apprenticeCities.contains(plan.destination))) {
+      throw StateError('Não há aprendiz disponível para esta cidade.');
+    }
     final completedIndices = completedBookIndices(state);
     var books = [...bot.books];
     for (final (bookIndex, slot) in plan.bookSlots) {
@@ -517,6 +589,9 @@ class GameFlow {
     final instrumentPrestige =
         InstrumentRules.prestige(instruments) -
         InstrumentRules.prestige(bot.instruments);
+    final apprenticePrestige = plan.mainAction == BotMainAction.trainApprentice
+        ? trainingPrestigeGain(bot)
+        : 0;
     var updated = bot.copyWith(
       city: plan.destination,
       letterDestination: delivered ? input.newLetter : null,
@@ -525,7 +600,9 @@ class GameFlow {
         0,
         bot.prestige +
             prestigeFromBooks +
-            instrumentPrestige -
+            instrumentPrestige +
+            apprenticePrestige +
+            (delivered ? 1 : 0) -
             (plan.extra ? 1 : 0),
       ),
       completedBooks: bot.completedBooks + completed,
@@ -581,6 +658,8 @@ class GameFlow {
             'remédios nos livros ${plan.bookSlots.length}, cartas entregues ${updated.deliveredLetters}, '
             'prestígio dos livros +$prestigeFromBooks, '
             'prestígio dos instrumentos +$instrumentPrestige, '
+            'prestígio dos aprendizes +$apprenticePrestige, '
+            'prestígio das cartas +${delivered ? 1 : 0}, '
             'instrumentos ${updated.instruments.length}, '
             'venda ${sold ? 'realizada' : 'não realizada'}, '
             'retire Rods ${newlyClaimed.isEmpty ? 'nenhuma' : newlyClaimed.join(', ')}. '
@@ -591,6 +670,77 @@ class GameFlow {
 
   static City medicusCity(InitialGameState game, int round) =>
       City((game.medicusCity.number + round - 2) % 7 + 1);
+
+  static City neutralBarberCity(InitialGameState game, int round) =>
+      game.neutralBarber!.cityInRound(round);
+
+  static GameProgress openDisputes(GameProgress state) {
+    if (state.phase != GamePhase.medicus || state.bots.isNotEmpty) {
+      throw StateError('Etapa inválida para abrir disputas.');
+    }
+    return state.copyWith(
+      phase: GamePhase.disputes,
+      logs: [
+        ...state.logs,
+        'Rodada ${state.round}: turnos humanos concluídos; disputas abertas. Estado salvo.',
+      ],
+    );
+  }
+
+  static GameProgress neutralBarberWon(
+    InitialGameState game,
+    GameProgress state,
+  ) {
+    if (game.neutralBarber == null ||
+        state.phase != GamePhase.disputes ||
+        state.neutralBarberWonThisRound ||
+        state.pendingTurn != null) {
+      throw StateError('Vitória do barbeiro neutro indisponível.');
+    }
+    final city = neutralBarberCity(game, state.round);
+    final added = !state.knowledgeCities.contains(city);
+    return state.copyWith(
+      neutralBarberPrestige: max(0, state.neutralBarberPrestige - 1),
+      neutralBarberWonThisRound: true,
+      neutralKnowledgeAdded: added,
+      knowledgeCities: added
+          ? List.unmodifiable([...state.knowledgeCities, city])
+          : null,
+      logs: [
+        ...state.logs,
+        'Rodada ${state.round}: barbeiro neutro venceu na cidade ${city.number}; prestígio ${max(0, state.neutralBarberPrestige - 1)}; marcador de conhecimento colocado. Estado salvo.',
+      ],
+    );
+  }
+
+  static GameProgress undoNeutralBarberWin(
+    InitialGameState game,
+    GameProgress state,
+  ) {
+    if (game.neutralBarber == null ||
+        state.phase != GamePhase.disputes ||
+        !state.neutralBarberWonThisRound ||
+        state.pendingTurn != null) {
+      throw StateError(
+        'Vitória do barbeiro neutro indisponível para reversão.',
+      );
+    }
+    final city = neutralBarberCity(game, state.round);
+    return state.copyWith(
+      neutralBarberPrestige: state.neutralBarberPrestige + 1,
+      neutralBarberWonThisRound: false,
+      neutralKnowledgeAdded: false,
+      knowledgeCities: state.neutralKnowledgeAdded
+          ? List.unmodifiable(
+              state.knowledgeCities.where((item) => item != city),
+            )
+          : null,
+      logs: [
+        ...state.logs,
+        'Rodada ${state.round}: vitória do barbeiro neutro revertida na cidade ${city.number}. Estado salvo.',
+      ],
+    );
+  }
 
   static GameProgress medicusWon(InitialGameState game, GameProgress state) {
     final city = medicusCity(game, state.round);
@@ -708,7 +858,7 @@ class GameFlow {
     for (var index = 0; index < state.bots.length; index++) {
       final bot = state.bots[index];
       final (updated, newClaims) = _claimRods(
-        bot.copyWith(prestige: bot.prestige + 1, clearMainAction: true),
+        bot.copyWith(clearMainAction: true),
         rods,
       );
       bots.add(updated);
@@ -721,7 +871,11 @@ class GameFlow {
       phase: GamePhase.medicus,
       botIndex: 0,
       medicusPrestige: state.medicusPrestige + 2,
+      neutralBarberPrestige:
+          state.neutralBarberPrestige + (game.neutralBarber == null ? 0 : 2),
       medicusWonThisRound: false,
+      neutralBarberWonThisRound: false,
+      neutralKnowledgeAdded: false,
       medicusKnowledgeAdded: false,
       bots: List.unmodifiable(bots),
       rods: Map.unmodifiable(rods),
@@ -731,7 +885,9 @@ class GameFlow {
       completedBots: const [],
       logs: [
         ...state.logs,
-        'Rodada ${state.round + 1}: Medicus ganha 2 prestígios (total ${state.medicusPrestige + 2}); bots ganham 1 prestígio. '
+        'Rodada ${state.round + 1}: Medicus ganha 2 prestígios (total ${state.medicusPrestige + 2}); '
+            '${game.neutralBarber == null ? '' : 'Barbeiro neutro ganha 2 prestígios (total ${state.neutralBarberPrestige + 2}) e vai à cidade ${neutralBarberCity(game, state.round + 1).number}; '}'
+            'bots mantêm seu prestígio. '
             'Retire Rods ${claims.isEmpty ? 'nenhuma' : claims.join(', ')}. Estado salvo.',
       ],
     );

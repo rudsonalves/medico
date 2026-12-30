@@ -5,6 +5,7 @@ import 'bot_setup.dart';
 import 'bot_strategy.dart';
 import 'city.dart';
 import 'initial_game_state.dart';
+import 'neutral_barber_setup.dart';
 
 class SetupRules {
   static InitialGameState assignStrategies(
@@ -31,14 +32,15 @@ class SetupRules {
 
   static int botCount(int humans, {int? choiceForTwo}) => switch (humans) {
     1 => 2,
-    2 when choiceForTwo == 1 || choiceForTwo == 2 => choiceForTwo!,
+    2 when choiceForTwo == 0 || choiceForTwo == 1 || choiceForTwo == 2 =>
+      choiceForTwo!,
     3 => 1,
     _ => throw ArgumentError('Configuração de participantes inválida'),
   };
 
-  static int roundCount(int humans, int bots) {
+  static int roundCount(int humans, int bots, {bool neutralBarber = false}) {
     final total = humans + bots;
-    if (total != 3 && total != 4) {
+    if (total != 3 && total != 4 && !(neutralBarber && total == 2)) {
       throw ArgumentError('Total de participantes inválido');
     }
     return total == 3 ? 9 : 8;
@@ -47,14 +49,24 @@ class SetupRules {
   static InitialGameState draw({
     required int humanCount,
     required List<BarberColor> botColors,
+    bool neutralBarber = false,
+    BarberColor? neutralColor,
     Random? random,
   }) {
     final bots = botColors.length;
-    if (humanCount < 1 ||
-        humanCount > 3 ||
-        (humanCount != 2 && bots != botCount(humanCount)) ||
-        (humanCount == 2 && bots != 1 && bots != 2) ||
-        botColors.toSet().length != bots) {
+    final validCombination = switch ((humanCount, bots, neutralBarber)) {
+      (1, 2, false) ||
+      (1, 1, true) ||
+      (2, 1, false) ||
+      (2, 0, true) ||
+      (3, 1, false) => true,
+      _ => false,
+    };
+    if (!validCombination ||
+        botColors.toSet().length != bots ||
+        (neutralBarber &&
+            (neutralColor == null || botColors.contains(neutralColor))) ||
+        (!neutralBarber && neutralColor != null)) {
       throw ArgumentError('Preparação inválida');
     }
 
@@ -72,11 +84,19 @@ class SetupRules {
         ),
       );
     }
+    final neutralSetup = neutralBarber
+        ? NeutralBarberSetup(
+            color: neutralColor!,
+            initialCity: available[source.nextInt(available.length)],
+            movementDeck: List.unmodifiable([...cities]..shuffle(source)),
+          )
+        : null;
     return InitialGameState(
       humanCount: humanCount,
       medicusCity: medicusCity,
       bots: List.unmodifiable(botSetups),
-      roundCount: roundCount(humanCount, bots),
+      roundCount: roundCount(humanCount, bots, neutralBarber: neutralBarber),
+      neutralBarber: neutralSetup,
     );
   }
 }

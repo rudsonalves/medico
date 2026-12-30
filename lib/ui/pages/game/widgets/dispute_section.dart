@@ -1,9 +1,13 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 import '/domain/game/bot_action_rules.dart';
+import '/domain/game/game_flow.dart';
 import '/domain/game/game_progress.dart';
 import '/domain/setup/setup_state.dart';
 import '/ui/components/buttons/yes_no_buttons.dart';
+import '/ui/components/prestige_change.dart';
 import 'bot_action_instruction.dart';
 import 'dispute_extra_action.dart';
 import 'instrument_collection.dart';
@@ -15,10 +19,14 @@ class DisputeSection extends StatelessWidget {
   final List<String> botAssets;
   final bool saving;
   final City medicusCity;
+  final City? neutralBarberCity;
+  final String? neutralBarberAsset;
   final ValueChanged<int> onBotWon;
   final ValueChanged<int> onUndoBotWin;
   final VoidCallback onMedicusWon;
   final VoidCallback onUndoMedicusWin;
+  final VoidCallback? onNeutralBarberWon;
+  final VoidCallback? onUndoNeutralBarberWin;
   final VoidCallback onCompleteExtra;
   final VoidCallback onFinish;
   final int? instrument;
@@ -33,10 +41,14 @@ class DisputeSection extends StatelessWidget {
     required this.botAssets,
     required this.saving,
     required this.medicusCity,
+    this.neutralBarberCity,
+    this.neutralBarberAsset,
     required this.onBotWon,
     required this.onUndoBotWin,
     required this.onMedicusWon,
     required this.onUndoMedicusWin,
+    this.onNeutralBarberWon,
+    this.onUndoNeutralBarberWin,
     required this.onCompleteExtra,
     required this.onFinish,
     required this.instrument,
@@ -57,6 +69,7 @@ class DisputeSection extends StatelessWidget {
         const Text('Registre as vitórias das disputas ocorridas no tabuleiro.'),
         for (final city in cities)
           if (city == medicusCity ||
+              city == neutralBarberCity ||
               progress.bots.any((bot) => bot.city == city)) ...[
             const Divider(),
             Image.asset(city.flagAsset, width: 36, height: 36),
@@ -93,6 +106,7 @@ class DisputeSection extends StatelessWidget {
                 ],
               ),
             if (city == medicusCity && progress.medicusWonThisRound) ...[
+              PrestigeChange(change: -1, total: progress.medicusPrestige),
               const Text('Coloque o marcador de conhecimento no mercado.'),
               Row(
                 children: [
@@ -110,6 +124,63 @@ class DisputeSection extends StatelessWidget {
                   Image.asset(city.flagAsset, width: 36, height: 36),
                 ],
               ),
+            ],
+            if (city == neutralBarberCity) ...[
+              Row(
+                children: [
+                  Image.asset(
+                    neutralBarberAsset ?? 'assets/barbers/barbier.png',
+                    width: 38,
+                    height: 38,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Bot padrão venceu · ${progress.neutralBarberPrestige} prestígio',
+                    ),
+                  ),
+                  YesNoButtons(
+                    value: progress.neutralBarberWonThisRound,
+                    onChanged: saving || progress.pendingTurn != null
+                        ? null
+                        : (won) {
+                            if (won && !progress.neutralBarberWonThisRound) {
+                              onNeutralBarberWon?.call();
+                            } else if (!won &&
+                                progress.neutralBarberWonThisRound) {
+                              onUndoNeutralBarberWin?.call();
+                            }
+                          },
+                    yesKey: const ValueKey('dispute-neutral-yes'),
+                    noKey: const ValueKey('dispute-neutral-no'),
+                    yesTooltip: 'Bot padrão venceu',
+                    noTooltip: 'Bot padrão não venceu',
+                  ),
+                ],
+              ),
+              if (progress.neutralBarberWonThisRound) ...[
+                PrestigeChange(
+                  change: -1,
+                  total: progress.neutralBarberPrestige,
+                ),
+                const Text('Coloque o marcador de conhecimento no mercado.'),
+                Row(
+                  children: [
+                    Image.asset(
+                      'assets/knowledge_markers/knowledgeMarker.png',
+                      width: 40,
+                      height: 40,
+                    ),
+                    const Icon(Icons.arrow_forward),
+                    Image.asset(
+                      'assets/market_stalls/market-stall.png',
+                      width: 40,
+                      height: 40,
+                    ),
+                    Image.asset(city.flagAsset, width: 36, height: 36),
+                  ],
+                ),
+              ],
             ],
             for (var index = 0; index < progress.bots.length; index++)
               if (progress.bots[index].city == city) ...[
@@ -149,6 +220,12 @@ class DisputeSection extends StatelessWidget {
                     ),
                   ],
                 ),
+                if (progress.disputedBots.contains(index))
+                  if (progress.disputeCheckpoints[index] case final checkpoint?)
+                    PrestigeChange(
+                      change: -1,
+                      total: max(0, checkpoint.bot.prestige - 1),
+                    ),
                 if (progress.pendingTurn?.extra == true &&
                     progress.botIndex == index)
                   DisputeExtraAction(
@@ -193,6 +270,53 @@ class DisputeSection extends StatelessWidget {
                     InstrumentCollection(
                       instruments: progress.bots[index].instruments,
                     ),
+                  if (action == BotMainAction.buyInstruments)
+                    if (progress.disputeCheckpoints[index]
+                        case final checkpoint?)
+                      if (InstrumentRules.prestige(
+                                progress.bots[index].instruments,
+                              ) -
+                              InstrumentRules.prestige(
+                                checkpoint.bot.instruments,
+                              ) >
+                          0)
+                        PrestigeChange(
+                          change:
+                              InstrumentRules.prestige(
+                                progress.bots[index].instruments,
+                              ) -
+                              InstrumentRules.prestige(
+                                checkpoint.bot.instruments,
+                              ),
+                          total: progress.bots[index].prestige,
+                        ),
+                  if (action == BotMainAction.trainApprentice)
+                    if (progress.disputeCheckpoints[index]
+                        case final checkpoint?)
+                      PrestigeChange(
+                        change: GameFlow.trainingPrestigeGain(checkpoint.bot),
+                        total: progress.bots[index].prestige,
+                      ),
+                  if (action == BotMainAction.trainApprentice)
+                    if (progress.disputeCheckpoints[index]
+                        case final checkpoint?)
+                      for (final kind in [
+                        RodKind.apprentices,
+                        RodKind.prestige,
+                      ])
+                        if (!checkpoint.bot.claimedRods.contains(kind) &&
+                            progress.bots[index].claimedRods.contains(kind))
+                          BotActionInstruction(
+                            title: 'Rod de ${kind.label}',
+                            description: 'Recolha a Rod de ${kind.label}.',
+                            icon: Image.asset(
+                              checkpoint.rods[kind]!.gold
+                                  ? 'assets/rods_of_asclepius/goldRod.png'
+                                  : 'assets/rods_of_asclepius/silverRod.png',
+                              width: 36,
+                              height: 52,
+                            ),
+                          ),
                 ],
               ],
           ],

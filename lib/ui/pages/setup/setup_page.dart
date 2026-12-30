@@ -154,6 +154,8 @@ class _SetupPageState extends State<SetupPage> {
                                       1 => SetupBotSelection(
                                         viewmodel: _viewmodel,
                                         onSelectBot: _openBotColorDialog,
+                                        onSelectNeutral:
+                                            _openNeutralColorDialog,
                                       ),
                                       2 => SetupBotPreparation(
                                         viewmodel: _viewmodel,
@@ -237,9 +239,25 @@ class _SetupPageState extends State<SetupPage> {
     builder: (context) => SetupBotColorDialog(
       botIndex: botIndex,
       selected: _viewmodel.botColors[botIndex],
-      used: _viewmodel.botColors.take(_viewmodel.botCount).toSet(),
+      used: {
+        ..._viewmodel.botColors.take(_viewmodel.botCount),
+        _viewmodel.neutralColor,
+      },
       onSelect: (color) {
         _viewmodel.chooseBotColor(botIndex, color);
+        Navigator.pop(context);
+      },
+    ),
+  );
+
+  Future<void> _openNeutralColorDialog() => showDialog<void>(
+    context: context,
+    builder: (context) => SetupBotColorDialog(
+      botIndex: -1,
+      selected: _viewmodel.neutralColor,
+      used: _viewmodel.botColors.take(_viewmodel.botCount).toSet(),
+      onSelect: (color) {
+        _viewmodel.chooseNeutralColor(color);
         Navigator.pop(context);
       },
     ),

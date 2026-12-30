@@ -5,14 +5,21 @@ Este documento registra as decisões iniciais para os bots de Medico. As probabi
 ## Configuração da partida
 
 - Ao iniciar, o aplicativo pergunta quantos jogadores humanos e quantos bots participarão da partida.
-- As configurações previstas são: **um jogador humano com dois bots**; **dois jogadores humanos com um ou dois bots**; **três jogadores humanos com um bot**.
+- As configurações previstas são: **um jogador humano com dois bots do aplicativo** ou **um bot do aplicativo e o Barbeiro neutro do manual**; **dois jogadores humanos com um bot do aplicativo** ou **o Barbeiro neutro**; **três jogadores humanos com um bot do aplicativo**.
 - Cada bot recebe uma cor escolhida na preparação e um nome fictício.
 - Cada bot começa com seu barbeiro em uma cidade sorteada entre as **seis cidades que não contêm o Medicus** e coloca ali um de seus aprendizes, como na preparação dos jogadores.
 - Cada bot possui seu próprio marcador de prestígio.
+- Cada bot dispõe de seis aprendizes. O primeiro é colocado no setup e não concede prestígio; o segundo concede 1 ponto, e cada um do terceiro ao sexto concede 2 pontos. O aplicativo soma esses pontos ao colocar o aprendiz e não oferece essa ação depois do sexto.
 - Na preparação, após receber a carta de entrega inicial, registrar a cidade de destino indicada nela, que deve ser diferente da cidade inicial do bot. Registrar também os dois remédios exigidos pelo livro de receitas inicial, conforme os símbolos do componente físico. Não registrar um estoque de remédios.
-- A duração considera o **total de participantes (humanos + bots)**: **nove rodadas com três participantes** e **oito rodadas com quatro participantes**.
+- A duração considera o **total de participantes ativos (humanos + bots do aplicativo)**: **nove rodadas com três participantes** e **oito rodadas com dois ou quatro participantes**. O Barbeiro neutro não entra nessa conta.
 
 Em cada rodada, o Medicus é acionado primeiro. Na primeira, seu meeple permanece na cidade sorteada durante o setup e seu marcador começa em 2 pontos de prestígio. A partir da segunda, ganha 2 pontos de prestígio e move para a próxima cidade adjacente no sentido horário. Em seguida, o aplicativo apresenta um botão com a imagem de cada bot disponível. O jogador aciona cada bot uma vez, em qualquer ordem; ao concluir o primeiro, o botão seguinte já aciona o bot restante. Com um único bot, apresenta apenas seu botão. Ao concluir o último bot, o botão de próxima rodada leva à resolução das disputas antes de abrir a rodada seguinte. O aplicativo não acompanha os turnos humanos no tabuleiro.
+
+### Barbeiro neutro do manual
+
+O Barbeiro neutro é separado dos perfis internos dos bots do aplicativo. No setup, escolha e registre sua cor entre as cores disponíveis, distinta das cores dos bots do aplicativo e dos jogadores humanos. Sorteie sua cidade inicial após a do Medicus, entre as cidades restantes. Coloque nele dois assistentes brancos e seu marcador em 2 de prestígio. O aplicativo embaralha e registra as sete cidades do baralho de movimento para que a sequência não mude ao reabrir a partida. A partir da rodada 2, mostra a próxima cidade e instrui mover o Barbeiro neutro, colocar o remédio correspondente no próximo espaço vazio da banca, pagar 1 moeda aos aprendizes alheios presentes e ganhar 2 de prestígio. Se a banca completar, devolva-a à caixa.
+
+O Barbeiro neutro participa das disputas na própria cidade. Se vencer, perde 1 de prestígio e coloca um marcador de conhecimento na banca para o próximo vendedor. A vitória pode ser revertida antes de concluir as disputas. Quando não há bot do aplicativo, a tela permite seguir das instruções iniciais diretamente para as disputas.
 
 ## Destino e movimento
 
@@ -48,7 +55,7 @@ Durante o movimento, o bot tenta pegar e colocar remédios diretamente nos livro
 
 ## Prestígio e pontuação
 
-- Cada bot ganha **um ponto de prestígio por rodada**. Livros de receitas concluídos concedem também o prestígio indicado neles; com dois livros concluídos, o ganho da rodada pode chegar a cinco pontos.
+- Os bots começam com **zero prestígio** e não recebem pontos automaticamente ao abrir uma rodada. Cada carta entregue concede **um ponto de prestígio**. Livros de receitas concluídos, aprendizes colocados e instrumentos também concedem o prestígio indicado em suas regras.
 - O Medicus ganha **dois pontos de prestígio no início de cada rodada**, inclusive na primeira, e perde um ponto por disputa vencida.
 - O prestígio participa das disputas no tabuleiro.
 - Os bots não registram pontos de vitória nem participam da pontuação final.
@@ -95,7 +102,7 @@ O aplicativo orienta qual Rod física o bot deve retirar quando ele cumpre uma c
 | Tipos diferentes de instrumentos | 6 |
 | Livros de receitas concluídos | 4 |
 | Bancas de mercado obtidas | 5 |
-| Cidades diferentes com aprendizes | 5 |
+| Aprendizes colocados em cidades diferentes, incluindo o inicial | 5 |
 
 Os limiares acima vêm da seção **Rods of Asclepius** do manual, página 12. A posse de seis instrumentos iguais não cumpre a condição dos instrumentos; são necessários seis tipos diferentes.
 
