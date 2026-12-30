@@ -6,11 +6,11 @@ import '/ui/components/smoked_glass.dart';
 import 'viewmodel/splash_viewmodel.dart';
 
 class SplashPage extends StatefulWidget {
-  final SplashViewModel Function() createViewmodel;
+  final SplashViewModel viewmodel;
 
   const SplashPage({
     super.key,
-    required this.createViewmodel,
+    required this.viewmodel,
   });
 
   @override
@@ -32,10 +32,23 @@ class _SplashPageState extends State<SplashPage>
   @override
   void initState() {
     super.initState();
-    _viewmodel = widget.createViewmodel();
+    _viewmodel = widget.viewmodel;
     _viewmodel.initialize.addListener(_navigateWhenReady);
     _viewmodel.initialize.execute();
     _animation.forward();
+  }
+
+  @override
+  void didUpdateWidget(covariant SplashPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (identical(oldWidget.viewmodel, widget.viewmodel)) return;
+    _viewmodel.initialize.removeListener(_navigateWhenReady);
+    _viewmodel.dispose();
+    _viewmodel = widget.viewmodel;
+    _navigated = false;
+    _viewmodel.initialize.addListener(_navigateWhenReady);
+    _viewmodel.initialize.execute();
+    _animation.forward(from: 0);
   }
 
   @override

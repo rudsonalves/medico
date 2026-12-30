@@ -12,7 +12,7 @@ Este documento registra as decisões iniciais para os bots de Medico. As probabi
 - Na preparação, após receber a carta de entrega inicial, registrar a cidade de destino indicada nela, que deve ser diferente da cidade inicial do bot. Registrar também os dois remédios exigidos pelo livro de receitas inicial, conforme os símbolos do componente físico. Não registrar um estoque de remédios.
 - A duração considera o **total de participantes (humanos + bots)**: **nove rodadas com três participantes** e **oito rodadas com quatro participantes**.
 
-Em cada rodada, o Medicus é acionado primeiro. Em seguida, o aplicativo apresenta um botão com a imagem de cada bot disponível. O jogador aciona cada bot uma vez, em qualquer ordem; ao concluir o primeiro, o botão seguinte já aciona o bot restante. Com um único bot, apresenta apenas seu botão. Ao concluir o último bot, o botão de próxima rodada leva à resolução das disputas antes de abrir a rodada seguinte. O aplicativo não acompanha os turnos humanos no tabuleiro.
+Em cada rodada, o Medicus é acionado primeiro. Na primeira, seu meeple permanece na cidade sorteada durante o setup e seu marcador começa em 2 pontos de prestígio. A partir da segunda, ganha 2 pontos de prestígio e move para a próxima cidade adjacente no sentido horário. Em seguida, o aplicativo apresenta um botão com a imagem de cada bot disponível. O jogador aciona cada bot uma vez, em qualquer ordem; ao concluir o primeiro, o botão seguinte já aciona o bot restante. Com um único bot, apresenta apenas seu botão. Ao concluir o último bot, o botão de próxima rodada leva à resolução das disputas antes de abrir a rodada seguinte. O aplicativo não acompanha os turnos humanos no tabuleiro.
 
 ## Destino e movimento
 

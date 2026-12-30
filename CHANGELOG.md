@@ -1,5 +1,38 @@
 # Changelog
 
+## 2026/12/30 - app/gaming-05
+
+Refactored dependency injection for the splash, setup, and game screens so routes resolve ViewModel instances and pages manage their lifecycle. Updated the game screen’s presentation and clarified how players place and move the Medicus on the physical board.
+
+1. **`lib/app/dependencies/`**
+
+   * Added `register_services.dart`, `register_repositories.dart`, and `register_viewmodels.dart`. `AppContainer` now calls these registration functions before committing the injector.
+   * Kept the SQLite service, snapshot codec, and active-game repository as singletons, with support for a supplied repository override. Splash, setup, and game ViewModels remain factory registrations.
+
+2. **`lib/app/routing/router.dart`**
+
+   * Updated the splash, setup, and game route builders to resolve ViewModel instances through `AppContainer.get<T>()` and pass them directly to page constructors.
+
+3. **`lib/ui/pages/`**
+
+   * Replaced ViewModel factory parameters with injected instances. When an instance changes, each page detaches its listeners, disposes the previous ViewModel, and attaches listeners to the replacement.
+   * On replacement, the splash page reruns initialization and restarts its animation, the setup page resets its presentation state and reloads, and the game page clears pending inputs and loads the active game when needed.
+   * Reused the splash artwork and `SmokedGlass` overlay behind the game screen, with transparent scaffolds and app bar. Added an icon to the restart menu item.
+   * Added first-round instructions to place the Medicus in the city drawn during setup and set its marker to 2 prestige points. From round two, the instructions tell players to add 2 prestige points and move the Medicus to the next adjacent city clockwise.
+
+4. **`docs/` and `lib/**/AGENT.md`**
+
+   * Updated `ARCHITECTURE.md` and the affected project guides to document the registration files, route-level injection, and page ownership of ViewModel disposal and listener replacement.
+   * Updated `BOT_RULES.md` to document first-round Medicus placement and the prestige gain and clockwise movement in later rounds.
+
+5. **`test/`**
+
+   * Updated persistence, setup page, and game widget tests to pass ViewModel instances directly.
+   * Added a widget test for first-round Medicus placement and updated the round-two test to verify the revised prestige and movement instructions.
+
+### Conclusion
+
+The splash, setup, and game routes now use a consistent ViewModel injection and lifecycle model. The game screen gives players explicit Medicus instructions for both the opening round and subsequent rounds.
 ## 2026/12/30 - app/gaming-04
 
 Resolve end-of-round disputes directly on the game screen. The Medicus and bots can record separate wins in the same city, and players can reverse those wins before closing the round. The update covers game rules, saved progress, interface controls, and regression tests.

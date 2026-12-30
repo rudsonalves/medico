@@ -5,7 +5,7 @@ Esta estrutura evolui conforme as responsabilidades do bot forem definidas.
 ## Padrões adotados
 
 - A interface usa MVVM: páginas exibem estado e encaminham ações ao ViewModel.
-- O ViewModel expõe estado observável e `Command0` ou `Command1` para ações. `app/dependencies/app_container.dart` registra serviços, repositórios e ViewModels com `auto_injector`; a página recebe uma factory, cria sua instância em `initState` e a descarta em `dispose`.
+- O ViewModel expõe estado observável e `Command0` ou `Command1` para ações. `app/dependencies` registra serviços, repositórios e ViewModels por tipo com `auto_injector`; a rota injeta uma instância do ViewModel na página, que observa os comandos e a descarta em `dispose`.
 - `Command`, `Result`, `Success`, `Failure` e `AppError` pertencem a `lib/core/foundation`, dentro deste projeto. Falhas esperadas retornam `Failure`; páginas observam o estado do comando.
 - A navegação usa `go_router` em `app/routing/router.dart`, com nomes e caminhos em `app/routing/routes.dart`. `app/medico_app.dart` instala o roteador; ViewModels não recebem `BuildContext`.
 - Regras de jogo continuam independentes de widgets e de navegação. Novas camadas são criadas apenas quando houver uma responsabilidade concreta.
@@ -34,7 +34,10 @@ lib/
       router.dart            # configuração do go_router
       routes.dart            # nomes e caminhos das rotas
     dependencies/
-      app_container.dart     # registros do auto_injector
+      app_container.dart     # composição do auto_injector
+      register_services.dart
+      register_repositories.dart
+      register_viewmodels.dart
   core/
     foundation/             # Command, Result, Unit e erros locais
   data/

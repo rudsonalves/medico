@@ -90,7 +90,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: GamePage(
-          createViewmodel: () => GameViewModel(
+          viewmodel: GameViewModel(
             prepared.withProgress(GameProgress.start(prepared)),
             repository: MemoryRepository(),
           ),
@@ -116,7 +116,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: GamePage(
-          createViewmodel: () => GameViewModel(
+          viewmodel: GameViewModel(
             prepared.withProgress(GameProgress.start(prepared)),
             repository: repository,
             random: Random(4),
@@ -258,14 +258,14 @@ void main() {
     );
   });
 
-  testWidgets('Medicus movement instruction appears from round two', (
+  testWidgets('Medicus placement instruction appears in the first round', (
     tester,
   ) async {
-    final progress = GameProgress.start(prepared).copyWith(round: 2);
+    final progress = GameProgress.start(prepared);
     await tester.pumpWidget(
       MaterialApp(
         home: GamePage(
-          createViewmodel: () => GameViewModel(
+          viewmodel: GameViewModel(
             prepared.withProgress(progress),
             repository: MemoryRepository(),
             random: Random(4),
@@ -275,7 +275,29 @@ void main() {
     );
     expect(
       find.text(
-        'Mova o Medicus para a próxima cidade e acrescente 2 de prestígio ao seu marcador.',
+        'Coloque o meeple do Medicus na cidade sorteada e seu marcador em 2 pontos de prestígio.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('Medicus movement instruction appears from round two', (
+    tester,
+  ) async {
+    final progress = GameProgress.start(prepared).copyWith(round: 2);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: GamePage(
+          viewmodel: GameViewModel(
+            prepared.withProgress(progress),
+            repository: MemoryRepository(),
+          ),
+        ),
+      ),
+    );
+    expect(
+      find.text(
+        'Acrescente 2 de prestígio ao marcador do Medicus. Mova-o para a próxima cidade adjacente no sentido horário.',
       ),
       findsOneWidget,
     );
@@ -297,7 +319,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: GamePage(
-          createViewmodel: () => GameViewModel(
+          viewmodel: GameViewModel(
             twoBots.withProgress(GameProgress.start(twoBots)),
             repository: repository,
             random: Random(4),
@@ -360,7 +382,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: GamePage(
-          createViewmodel: () => GameViewModel(
+          viewmodel: GameViewModel(
             twoBots.withProgress(progress),
             repository: repository,
             random: Random(4),
@@ -422,7 +444,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: GamePage(
-          createViewmodel: () => GameViewModel(
+          viewmodel: GameViewModel(
             prepared.withProgress(progress),
             repository: repository,
           ),
@@ -551,7 +573,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: GamePage(
-          createViewmodel: () => GameViewModel(
+          viewmodel: GameViewModel(
             prepared.withProgress(progress),
             repository: repository,
           ),

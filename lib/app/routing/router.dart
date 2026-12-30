@@ -16,19 +16,19 @@ GoRouter createRouter(AppContainer container) => GoRouter(
       name: AppRoute.splash.name,
       path: AppRoute.splash.path,
       builder: (context, state) =>
-          SplashPage(createViewmodel: container.get<SplashViewModel>),
+          SplashPage(viewmodel: container.get<SplashViewModel>()),
     ),
     GoRoute(
       name: AppRoute.setup.name,
       path: AppRoute.setup.path,
       builder: (context, state) =>
-          SetupPage(createViewmodel: container.get<SetupViewModel>),
+          SetupPage(viewmodel: container.get<SetupViewModel>()),
     ),
     GoRoute(
       name: AppRoute.game.name,
       path: AppRoute.game.path,
       builder: (context, state) =>
-          GamePage(createViewmodel: container.get<GameViewModel>),
+          GamePage(viewmodel: container.get<GameViewModel>()),
     ),
   ],
 );

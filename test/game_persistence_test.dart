@@ -241,7 +241,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: SetupPage(
-            createViewmodel: () => SetupViewModel(repository: repository),
+            viewmodel: SetupViewModel(repository: repository),
           ),
         ),
       );

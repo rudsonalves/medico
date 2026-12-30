@@ -16,11 +16,11 @@ import 'widgets/setup_participants.dart';
 import 'widgets/setup_restart.dart';
 
 class SetupPage extends StatefulWidget {
-  final SetupViewModel Function() createViewmodel;
+  final SetupViewModel viewmodel;
 
   const SetupPage({
     super.key,
-    required this.createViewmodel,
+    required this.viewmodel,
   });
 
   @override
@@ -36,7 +36,25 @@ class _SetupPageState extends State<SetupPage> {
   @override
   void initState() {
     super.initState();
-    _viewmodel = widget.createViewmodel();
+    _viewmodel = widget.viewmodel;
+    _viewmodel.loadCommand.addListener(_onGameReady);
+    _viewmodel.confirmCommand.addListener(_onGameReady);
+    _viewmodel.startGameCommand.addListener(_onGameReady);
+    unawaited(_viewmodel.loadCommand.execute());
+  }
+
+  @override
+  void didUpdateWidget(covariant SetupPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (identical(oldWidget.viewmodel, widget.viewmodel)) return;
+    _viewmodel.loadCommand.removeListener(_onGameReady);
+    _viewmodel.confirmCommand.removeListener(_onGameReady);
+    _viewmodel.startGameCommand.removeListener(_onGameReady);
+    _viewmodel.dispose();
+    _viewmodel = widget.viewmodel;
+    _showingMedicus = true;
+    _editingSummary = false;
+    _confirmingRestart = false;
     _viewmodel.loadCommand.addListener(_onGameReady);
     _viewmodel.confirmCommand.addListener(_onGameReady);
     _viewmodel.startGameCommand.addListener(_onGameReady);

@@ -1,12 +1,9 @@
 import 'package:auto_injector/auto_injector.dart';
 
-import '../../data/repositories/game/sqlite_active_game_repository.dart';
-import '../../data/services/game/game_snapshot_codec.dart';
-import '../../data/services/game/sqlite_active_game_service.dart';
-import '../../domain/repositories/game/active_game_repository.dart';
-import '../../ui/pages/game/viewmodel/game_viewmodel.dart';
-import '../../ui/pages/setup/viewmodel/setup_viewmodel.dart';
-import '../../ui/pages/splash/viewmodel/splash_viewmodel.dart';
+import '/domain/repositories/game/active_game_repository.dart';
+import 'register_repositories.dart';
+import 'register_services.dart';
+import 'register_viewmodels.dart';
 
 class AppContainer {
   AppContainer({this.repository});
@@ -17,29 +14,9 @@ class AppContainer {
 
   void initialize() {
     if (_initialized) throw StateError('Container já inicializado.');
-    _injector
-      ..addSingleton<SqliteActiveGameService>(SqliteActiveGameService.new)
-      ..addSingleton<GameSnapshotCodec>(GameSnapshotCodec.new)
-      ..addSingleton<ActiveGameRepository>(
-        () =>
-            repository ??
-            SqliteActiveGameRepository(
-              service: _injector.get<SqliteActiveGameService>(),
-              codec: _injector.get<GameSnapshotCodec>(),
-            ),
-      )
-      ..add<SplashViewModel>(
-        () => SplashViewModel(_injector.get<ActiveGameRepository>()),
-      )
-      ..add<SetupViewModel>(
-        () => SetupViewModel(repository: _injector.get<ActiveGameRepository>()),
-      )
-      ..add<GameViewModel>(
-        () => GameViewModel(
-          null,
-          repository: _injector.get<ActiveGameRepository>(),
-        ),
-      );
+    registerServices(_injector);
+    registerRepositories(_injector, repository: repository);
+    registerViewModels(_injector);
     _injector.commit();
     _initialized = true;
   }

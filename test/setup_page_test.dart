@@ -75,8 +75,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: SetupPage(
-          createViewmodel: () =>
-              SetupViewModel(repository: EmptyGameRepository()),
+          viewmodel: SetupViewModel(repository: EmptyGameRepository()),
         ),
       ),
     );
@@ -91,8 +90,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: SetupPage(
-          createViewmodel: () =>
-              SetupViewModel(repository: EmptyGameRepository()),
+          viewmodel: SetupViewModel(repository: EmptyGameRepository()),
         ),
       ),
     );
@@ -148,7 +146,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: SetupPage(
-          createViewmodel: () => SetupViewModel(
+          viewmodel: SetupViewModel(
             repository: EmptyGameRepository(),
             random: Random(7),
           ),
