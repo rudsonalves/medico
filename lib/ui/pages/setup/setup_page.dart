@@ -241,6 +241,7 @@ class _SetupPageState extends State<SetupPage> {
       selected: _viewmodel.botColors[botIndex],
       used: {
         ..._viewmodel.botColors.take(_viewmodel.botCount),
+        ..._viewmodel.humanColors.take(_viewmodel.humans),
         _viewmodel.neutralColor,
       },
       onSelect: (color) {
@@ -255,7 +256,10 @@ class _SetupPageState extends State<SetupPage> {
     builder: (context) => SetupBotColorDialog(
       botIndex: -1,
       selected: _viewmodel.neutralColor,
-      used: _viewmodel.botColors.take(_viewmodel.botCount).toSet(),
+      used: {
+        ..._viewmodel.botColors.take(_viewmodel.botCount),
+        ..._viewmodel.humanColors.take(_viewmodel.humans),
+      },
       onSelect: (color) {
         _viewmodel.chooseNeutralColor(color);
         Navigator.pop(context);

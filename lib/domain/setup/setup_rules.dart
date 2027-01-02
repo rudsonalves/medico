@@ -5,6 +5,7 @@ import 'bot_setup.dart';
 import 'bot_strategy.dart';
 import 'city.dart';
 import 'initial_game_state.dart';
+import 'human_player.dart';
 import 'neutral_barber_setup.dart';
 
 class SetupRules {
@@ -49,6 +50,7 @@ class SetupRules {
   static InitialGameState draw({
     required int humanCount,
     required List<BarberColor> botColors,
+    List<HumanPlayer> humanPlayers = const [],
     bool neutralBarber = false,
     BarberColor? neutralColor,
     Random? random,
@@ -63,6 +65,16 @@ class SetupRules {
       _ => false,
     };
     if (!validCombination ||
+        (humanPlayers.isNotEmpty &&
+            (humanPlayers.length != humanCount ||
+                humanPlayers.any((player) => player.name.trim().isEmpty) ||
+                humanPlayers.map((player) => player.color).toSet().length !=
+                    humanPlayers.length ||
+                humanPlayers.any(
+                  (player) =>
+                      botColors.contains(player.color) ||
+                      player.color == neutralColor,
+                ))) ||
         botColors.toSet().length != bots ||
         (neutralBarber &&
             (neutralColor == null || botColors.contains(neutralColor))) ||
@@ -93,6 +105,7 @@ class SetupRules {
         : null;
     return InitialGameState(
       humanCount: humanCount,
+      humanPlayers: List.unmodifiable(humanPlayers),
       medicusCity: medicusCity,
       bots: List.unmodifiable(botSetups),
       roundCount: roundCount(humanCount, bots, neutralBarber: neutralBarber),

@@ -9,5 +9,4 @@ extension BarberColorLabel on BarberColor {
   };
 
   String get asset => 'assets/barbers/$name.png';
-
 }

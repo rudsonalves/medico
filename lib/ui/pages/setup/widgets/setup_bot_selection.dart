@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '/domain/setup/setup_state.dart';
 import '../viewmodel/setup_viewmodel.dart';
-import 'setup_participants.dart';
+import 'setup_human_selection.dart';
 
 class SetupBotSelection extends StatelessWidget {
   final SetupViewModel viewmodel;
@@ -20,7 +20,7 @@ class SetupBotSelection extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      SetupParticipants(viewmodel: viewmodel),
+      SetupHumanSelection(viewmodel: viewmodel),
       const Divider(height: 32),
       if (viewmodel.botCount > 0) const Text('Selecione os bots'),
       if (viewmodel.botCount > 0) const SizedBox(height: 12),

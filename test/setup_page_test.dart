@@ -23,6 +23,18 @@ class EmptyGameRepository implements ActiveGameRepository {
 }
 
 void main() {
+  Future<void> selectHuman(
+    WidgetTester tester,
+    int index,
+    String name,
+    String color,
+  ) async {
+    await tester.enterText(find.byKey(ValueKey('human-name-$index')), name);
+    await tester.pump();
+    await tester.tap(find.byKey(ValueKey('human-$index-$color')));
+    await tester.pump();
+  }
+
   testWidgets('one human can choose one bot and the neutral barber', (
     tester,
   ) async {
@@ -39,6 +51,7 @@ void main() {
     expect(find.text('8 rodadas'), findsOneWidget);
     await tester.tap(find.text('Continuar'));
     await tester.pump();
+    await selectHuman(tester, 0, 'Ana', 'yellow');
     expect(find.byKey(const ValueKey('select-bot-0')), findsOneWidget);
     expect(find.byKey(const ValueKey('select-bot-1')), findsNothing);
     expect(find.byKey(const ValueKey('select-neutral-color')), findsOneWidget);
@@ -77,6 +90,14 @@ void main() {
     expect(find.text('8 rodadas'), findsOneWidget);
     await tester.tap(find.text('Continuar'));
     await tester.pump();
+    await selectHuman(tester, 0, 'Ana', 'blue');
+    expect(
+      tester
+          .widget<ChoiceChip>(find.byKey(const ValueKey('human-1-blue')))
+          .onSelected,
+      isNull,
+    );
+    await selectHuman(tester, 1, 'Bia', 'green');
     await tester.tap(find.byKey(const ValueKey('select-neutral-color')));
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('bot-color--1-red')));
@@ -155,7 +176,7 @@ void main() {
     expect(tester.getTopLeft(find.text('Medico')).dy, lessThan(100));
   });
 
-  testWidgets('bot colors are unique without selecting human colors', (
+  testWidgets('human, bot and neutral colors remain unique', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -168,11 +189,8 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Continuar'));
     await tester.pump();
-
-    expect(
-      find.text('Quantos jogadores humanos participarão?'),
-      findsOneWidget,
-    );
+    await selectHuman(tester, 0, 'Ana', 'red');
+    expect(find.text('Jogadores'), findsOneWidget);
     expect(find.byKey(const ValueKey('select-bot-0')), findsOneWidget);
     expect(find.byKey(const ValueKey('select-bot-1')), findsOneWidget);
     expect(find.textContaining('Bot 1'), findsNothing);
@@ -228,6 +246,7 @@ void main() {
     expect(find.text('2 bots'), findsOneWidget);
     await tester.tap(find.text('Continuar'));
     await tester.pump();
+    await selectHuman(tester, 0, 'Ana', 'red');
     await tester.tap(find.byKey(const ValueKey('select-bot-0')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('bot-color-0-blue')));

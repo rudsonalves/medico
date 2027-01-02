@@ -108,4 +108,4 @@ Uma ação confirmada deve produzir uma única transição. Reconstruir a tela o
 
 - Como completar as regras de comportamento ainda abertas em [BOT_RULES.md](BOT_RULES.md).
 - Quais elementos do tabuleiro precisam ser registrados no aplicativo.
-- Se haverá apoio à pontuação final e localização em vários idiomas na primeira versão.
+- Se haverá localização em vários idiomas na primeira versão.

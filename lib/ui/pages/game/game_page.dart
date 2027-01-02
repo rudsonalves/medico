@@ -397,8 +397,10 @@ class _GamePageState extends State<GamePage> {
                               ),
                             ),
                           if (phase == GamePhase.finished)
-                            const Text(
-                              'Partida encerrada. A pontuação final é feita no tabuleiro.',
+                            FilledButton(
+                              onPressed: () =>
+                                  context.goNamed(AppRoute.scoring.name),
+                              child: const Text('Calcular pontos'),
                             ),
                           if (_saving || _viewmodel.actionCommand.error != null)
                             const Divider(),

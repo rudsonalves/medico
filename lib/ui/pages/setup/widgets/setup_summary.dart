@@ -24,6 +24,17 @@ class SetupSummary extends StatelessWidget {
       Wrap(
         spacing: 12,
         children: [
+          for (final player in game.humanPlayers)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Image.asset(player.color.asset, width: 32, height: 32),
+                  Text(player.name),
+                ],
+              ),
+            ),
           for (var index = 0; index < game.bots.length; index++)
             Row(
               mainAxisSize: MainAxisSize.min,

@@ -2,9 +2,10 @@ import 'dart:convert';
 
 import '../../../domain/setup/setup_state.dart';
 import 'game_progress_codec.dart';
+import 'final_scoring_codec.dart';
 
 class GameSnapshotCodec {
-  static const version = 9;
+  static const version = 11;
 
   String encode(InitialGameState game) {
     if (game.bots.any((bot) => !bot.resourcesReady || bot.strategy == null)) {
@@ -13,6 +14,10 @@ class GameSnapshotCodec {
     return jsonEncode({
       'version': version,
       'humanCount': game.humanCount,
+      'humanPlayers': [
+        for (final player in game.humanPlayers)
+          {'name': player.name, 'color': player.color.name},
+      ],
       'bots': [
         for (final bot in game.bots)
           {
@@ -41,6 +46,9 @@ class GameSnapshotCodec {
       'progress': game.progress == null
           ? null
           : GameProgressCodec.encode(game.progress!),
+      'finalScoring': game.finalScoring == null
+          ? null
+          : FinalScoringCodec.encode(game.finalScoring!),
     });
   }
 
@@ -55,6 +63,8 @@ class GameSnapshotCodec {
             data['version'] != 6 &&
             data['version'] != 7 &&
             data['version'] != 8 &&
+            data['version'] != 9 &&
+            data['version'] != 10 &&
             data['version'] != version)) {
       throw const FormatException('Versão da partida não suportada.');
     }
@@ -73,6 +83,26 @@ class GameSnapshotCodec {
         throw const FormatException('Cidade inválida.');
       }
       return City(value);
+    }
+
+    final humanPlayers = <HumanPlayer>[];
+    if (data['version'] >= 11) {
+      final rawPlayers = data['humanPlayers'];
+      if (rawPlayers is! List) {
+        throw const FormatException('Jogadores inválidos.');
+      }
+      for (final raw in rawPlayers) {
+        if (raw is! Map<String, dynamic> ||
+            raw['name'] is! String ||
+            (raw['name'] as String).trim().isEmpty) {
+          throw const FormatException('Jogador inválido.');
+        }
+        final colors = BarberColor.values.where(
+          (color) => color.name == raw['color'],
+        );
+        if (colors.length != 1) throw const FormatException('Cor inválida.');
+        humanPlayers.add(HumanPlayer(name: raw['name'], color: colors.single));
+      }
     }
 
     final bots = <BotSetup>[];
@@ -176,6 +206,14 @@ class GameSnapshotCodec {
         humanCount > 3 ||
         !validCombination ||
         bots.map((b) => b.color).toSet().length != bots.length ||
+        (humanPlayers.isNotEmpty && humanPlayers.length != humanCount) ||
+        humanPlayers.map((player) => player.color).toSet().length !=
+            humanPlayers.length ||
+        humanPlayers.any(
+          (player) =>
+              bots.any((bot) => bot.color == player.color) ||
+              player.color == neutralBarber?.color,
+        ) ||
         (neutralBarber != null &&
             bots.any((bot) => bot.color == neutralBarber!.color)) ||
         bots.map((b) => b.name).toSet().length != bots.length ||
@@ -190,6 +228,7 @@ class GameSnapshotCodec {
     }
     return InitialGameState(
       humanCount: humanCount,
+      humanPlayers: List.unmodifiable(humanPlayers),
       bots: List.unmodifiable(bots),
       medicusCity: medicusCity,
       roundCount: roundCount,
@@ -201,6 +240,9 @@ class GameSnapshotCodec {
               roundCount,
               hasNeutralBarber: neutralBarber != null,
             )
+          : null,
+      finalScoring: data['version'] >= 11 && data['finalScoring'] != null
+          ? FinalScoringCodec.decode(data['finalScoring'], humanCount)
           : null,
     );
   }

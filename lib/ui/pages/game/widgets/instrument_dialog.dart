@@ -3,11 +3,13 @@ import 'package:material_ui/material_ui.dart';
 class InstrumentDialog extends StatelessWidget {
   final int? selected;
   final ValueChanged<int> onSelect;
+  final Set<int> excludedTypes;
 
   const InstrumentDialog({
     super.key,
     required this.selected,
     required this.onSelect,
+    this.excludedTypes = const {},
   });
 
   @override
@@ -28,7 +30,9 @@ class InstrumentDialog extends StatelessWidget {
                 height: 44,
               ),
               selected: selected == type,
-              onSelected: (_) => onSelect(type),
+              onSelected: excludedTypes.contains(type)
+                  ? null
+                  : (_) => onSelect(type),
             ),
         ],
       ),

@@ -33,6 +33,7 @@ flutter:
   uses-material-design: true
 
   assets:
+    - assets/coin.png
     - assets/ui/splash_art.png
     - assets/ui/splash_emblem.png
     - assets/barbers/
@@ -45,3 +46,4 @@ flutter:
     - assets/knowledge_markers/
     - assets/market_stalls/
     - assets/rods_of_asclepius/
+    - assets/final_scoring/

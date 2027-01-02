@@ -1,7 +1,7 @@
 import '/core/foundation/command.dart';
 import '/domain/repositories/game/active_game_repository.dart';
 
-enum SplashDestination { setup, game }
+enum SplashDestination { setup, game, scoring }
 
 class SplashViewModel {
   final ActiveGameRepository repository;
@@ -15,9 +15,12 @@ class SplashViewModel {
   AsyncResult<SplashDestination> _initialize() async {
     final result = await repository.load();
     if (result.isFailure) return Failure(result.error!);
+    final game = result.value!.game;
     return Success(
-      result.value!.game?.progress == null
+      game?.progress == null
           ? SplashDestination.setup
+          : game?.finalScoring != null
+          ? SplashDestination.scoring
           : SplashDestination.game,
     );
   }

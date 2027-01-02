@@ -140,9 +140,11 @@ class _SplashPageState extends State<SplashPage>
     }
     _navigated = true;
     context.goNamed(
-      _viewmodel.initialize.value == SplashDestination.game
-          ? AppRoute.game.name
-          : AppRoute.setup.name,
+      switch (_viewmodel.initialize.value) {
+        SplashDestination.game => AppRoute.game.name,
+        SplashDestination.scoring => AppRoute.scoring.name,
+        _ => AppRoute.setup.name,
+      },
     );
   }
 

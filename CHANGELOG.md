@@ -1,5 +1,53 @@
 # Changelog
 
+## 2027/01/02 - app/gaming-07
+
+Add human player registration to setup and a guided final scoring flow for completed games. Player names, barber colors, and scoring progress are saved with the match so players can resume counting, revise answers, and compare their final scores.
+
+1. **`lib/domain/setup` and `lib/ui/pages/setup`**
+
+   * Added the `HumanPlayer` model and placed name and barber color selection above the bot controls. Setup requires a nonblank name and a color for each human player, and prevents color conflicts among humans, app bots, and the neutral barber.
+   * Restored saved names and colors when reopening setup, included them in the setup summary, and cleared them when resetting setup.
+
+2. **`lib/domain/scoring`**
+
+   * Added per-player scoring models that calculate category subtotals and totals independently of the UI. The rules cover track points, book and stall multiplication, position-weighted instruments, cumulative apprentice points, owl multipliers for letters, gold and silver Rods, unused favor cards, and one point per pair of remaining coins and remedies.
+   * Added the Specialist bonus of five points per instrument type with at least three copies when the Specialist owl is present. Instrument stacks preserve entry order, accept up to seven distinct types, and allow only the first or last stack to be removed at zero copies.
+   * Added scoring state for nine question stages, independent player answers, and the completion status.
+
+3. **`lib/data/services/game` and `lib/domain/setup/initial_game_state.dart`**
+
+   * Extended the active game state and bumped the snapshot format to version 11 to persist human identities, scoring inputs, the current stage, and completion status. Earlier snapshots remain readable without the new fields.
+   * Added decoding validation for player identities and colors, scoring counts, instrument stacks, and stage bounds.
+
+4. **`lib/app`, `lib/ui/pages/game`, and `lib/ui/pages/splash`**
+
+   * Registered `/scoring` and wired `ScoringViewModel` to the existing active game repository. Replaced the finished-game notice with a **Calculate points** action.
+   * Updated startup navigation to reopen scoring when the saved match contains scoring state.
+
+5. **`lib/ui/pages/scoring` and `lib/ui/pages/game/widgets/instrument_dialog.dart`**
+
+   * Added a scoring page that shows every human player at each stage, with independent inputs and calculated subtotals. Shared token counters support bounded inputs and accelerated press-and-hold adjustments that submit once on release. The apprentice token uses the player’s barber color when available.
+   * Added a horizontally scrollable instrument bar with quantity indicators and per-stack controls. The shared instrument dialog disables types already present in the bar.
+   * Added a horizontally scrollable results grid with vertical player names, category subtotals, and totals. Selecting a player header reopens the question sequence with the saved answers intact.
+   * Restricted scoring to finished games and saved changes before updating the displayed state. Added load retry and error feedback for invalid inputs and failed saves.
+
+6. **`assets` and `pubspec.yaml`**
+
+   * Added and registered a coin image for track points and eight category icons used in the scoring questions and results grid.
+
+7. **`docs/ARCHITECTURE.md` and `docs/backlogs`**
+
+   * Added the final scoring backlog and task checklist, documenting registration, scoring rules, controls, results, and acceptance criteria. Removed final scoring support from the architecture document’s open decisions.
+
+8. **`test/final_scoring_test.dart` and `test/setup_page_test.dart`**
+
+   * Added tests for scoring formulas and limits, instrument order and removal, accelerated counters, shared resource entry, snapshot compatibility, scoring resumption and revision, failed saves, and results-grid rendering.
+   * Updated setup widget tests to enter human names and colors and check color exclusivity across participants.
+
+### Conclusion
+
+Completed matches now have an in-app scoring workflow for human players. The app can resume an interrupted count or reopen a completed result, with subtotals and totals derived from the saved answers.
 ## 2026/12/30 - app/gaming-06
 
 Added the Neutral Barber from the rulebook as a match option, with setup instructions, a saved movement deck, and reversible dispute outcomes. Updated app bot scoring so prestige comes from completed actions, and added on-screen cues for adjusting prestige and collecting Rods of Asclepius.
